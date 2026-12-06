@@ -9,7 +9,7 @@ from backend.config import config, InvalidPriceResponse
 from backend import timing
 from backend.database import models, crud
 
-# Finnhub's free tier allows ~11 tickers; one worker per ticker keeps the call count unchanged
+# One worker per ticker (currently 11) — same number of Finnhub calls as fetching sequentially
 MAX_STOCK_PRICE_WORKERS = 11
 
 

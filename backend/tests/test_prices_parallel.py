@@ -1,4 +1,5 @@
 import datetime
+import itertools
 import logging
 import threading
 from decimal import Decimal
@@ -70,7 +71,7 @@ def _seed_stale_price(db_session) -> None:
 
 def test_refresh_logs_finnhub_and_coingecko_durations_separately(db_session, monkeypatch, caplog):
     _seed_stale_price(db_session)
-    clock = iter([0.0, 0.25, 10.0, 10.5])
+    clock = itertools.chain([0.0, 0.25, 10.0, 10.5], itertools.repeat(10.5))
     monkeypatch.setattr(prices.time, "perf_counter", lambda: next(clock))
     monkeypatch.setattr(prices, "_get_current_stock_prices", lambda: {"AAA": Decimal("2")})
     monkeypatch.setattr(prices, "_get_current_crypto_prices", lambda: {"BTC": Decimal("3")})

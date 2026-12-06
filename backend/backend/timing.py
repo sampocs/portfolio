@@ -1,3 +1,4 @@
+import http
 import logging
 import re
 import sys
@@ -7,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from sqlalchemy import event
 from sqlalchemy.engine import Connection, Engine
-from sqlalchemy.engine.interfaces import DBAPICursor, ExecutionContext
+from sqlalchemy.engine.interfaces import DBAPICursor, ExceptionContext, ExecutionContext
 
 LOGGER_NAME = "portfolio.timing"
 SLOW_QUERY_THRESHOLD_MS = 50.0
@@ -43,16 +44,19 @@ def install_request_timing(app: FastAPI) -> None:
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         start = time.perf_counter()
-        response = await call_next(request)
-        duration_ms = (time.perf_counter() - start) * 1000
-        logger.info(
-            "request %s %s %d %.1fms",
-            request.method,
-            request.url.path,
-            response.status_code,
-            duration_ms,
-        )
+        try:
+            response = await call_next(request)
+        except Exception:
+            _log_request_duration(request, http.HTTPStatus.INTERNAL_SERVER_ERROR, start)
+            raise
+
+        _log_request_duration(request, response.status_code, start)
         return response
+
+
+def _log_request_duration(request: Request, status_code: int, start: float) -> None:
+    duration_ms = (time.perf_counter() - start) * 1000
+    logger.info("request %s %s %d %.1fms", request.method, request.url.path, status_code, duration_ms)
 
 
 def install_query_timing(engine: Engine) -> None:
@@ -69,6 +73,17 @@ def install_query_timing(engine: Engine) -> None:
     ) -> None:
         # A stack, since a connection can have nested executions
         conn.info.setdefault(_QUERY_START_KEY, []).append(time.perf_counter())
+
+    @event.listens_for(engine, "handle_error")
+    def _discard_failed_query_start(exception_context: ExceptionContext) -> None:
+        # after_cursor_execute never fires for a failed query, so drop its start time here
+        connection = exception_context.connection
+        if connection is None:
+            return
+
+        start_times = connection.info.get(_QUERY_START_KEY)
+        if start_times:
+            start_times.pop()
 
     @event.listens_for(engine, "after_cursor_execute")
     def _log_slow_query(

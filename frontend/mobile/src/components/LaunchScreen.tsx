@@ -38,7 +38,7 @@ export default function LaunchScreen() {
   const handleLayout = () => {
     if (hasHiddenSplash.current) return;
     hasHiddenSplash.current = true;
-    SplashScreen.hideAsync();
+    SplashScreen.hideAsync().catch(() => {});
   };
 
   return (

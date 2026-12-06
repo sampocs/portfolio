@@ -18,7 +18,7 @@ import { TIMING } from './src/constants';
 import LaunchScreen from './src/components/LaunchScreen';
 
 // Keep the native splash up until LaunchScreen has laid out its identical copy of the mark
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();

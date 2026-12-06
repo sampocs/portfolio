@@ -39,6 +39,24 @@ def test_request_logs_method_path_status_and_duration(timed_client, caplog):
     assert teapot_line.startswith("request POST /teapot 418 ")
 
 
+def test_request_that_raises_is_logged_as_500(caplog):
+    app = fastapi.FastAPI()
+
+    @app.get("/boom")
+    def boom() -> None:
+        raise RuntimeError("boom")
+
+    timing.install_request_timing(app)
+    client = TestClient(app, raise_server_exceptions=False)
+
+    with caplog.at_level(logging.INFO, logger=timing.LOGGER_NAME):
+        response = client.get("/boom")
+
+    (message,) = _timing_messages(caplog)
+    assert response.status_code == 500
+    assert message.startswith("request GET /boom 500 ")
+
+
 def test_request_log_excludes_query_string(timed_client, caplog):
     with caplog.at_level(logging.INFO, logger=timing.LOGGER_NAME):
         timed_client.get("/ping", params={"secret": "abc"})
@@ -88,3 +106,11 @@ def test_query_below_threshold_is_not_logged(timed_engine, caplog, monkeypatch):
 
 def test_default_threshold_is_50ms():
     assert timing.SLOW_QUERY_THRESHOLD_MS == 50.0
+
+
+def test_failed_query_leaves_no_start_time_on_the_stack(timed_engine):
+    with timed_engine.connect() as conn:
+        with pytest.raises(Exception):
+            conn.execute(text("SELECT * FROM missing_table"))
+
+        assert conn.info[timing._QUERY_START_KEY] == []
