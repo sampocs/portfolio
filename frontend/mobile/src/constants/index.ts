@@ -12,6 +12,8 @@ export const TIMING = {
   ANIMATION_DURATION: 1000, // 1 second for loading animations
   PULSE_ANIMATION_DURATION: 1000, // 1 second pulse duration
   SMOOTH_TRANSITION_DELAY: 30, // 30ms delay for smooth transitions
+  LAUNCH_PULSE_CYCLE: 1200, // One dim-and-brighten cycle of each launch pie slice
+  LAUNCH_FADE_OUT: 250, // Launch overlay fade once the app is ready
 } as const;
 
 // UI Constants
@@ -25,6 +27,8 @@ export const UI = {
   LOADING_OPACITY_MIN: 0.3,
   LOADING_OPACITY_MAX: 0.8,
   TOUCHABLE_OPACITY_ACTIVE: 0.5,
+  LAUNCH_MARK_SIZE: 150, // Must match the expo-splash-screen imageWidth in app.json
+  LAUNCH_SLICE_MIN_OPACITY: 0.45,
 } as const;
 
 // Data Constants
