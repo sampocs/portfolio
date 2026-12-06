@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B0022",
+    "backgroundColor": "#050A07",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.sampochyly.portfolio",
@@ -23,7 +23,7 @@
         {
           "image": "./assets/splash.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0B0022"
+          "backgroundColor": "#050A07"
         }
       ]
     ],
