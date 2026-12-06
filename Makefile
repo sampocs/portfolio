@@ -42,6 +42,10 @@ run-app:
 build-app:
 	@(cd frontend/mobile && eas build --platform ios)
 
+# Builds a Release build locally and installs it on the connected iPhone (no EAS)
+install-ios:
+	@(cd frontend/mobile && scripts/install_ios.sh)
+
 deploy-app:
 	@(cd frontend/mobile && eas submit --platform ios)
 
