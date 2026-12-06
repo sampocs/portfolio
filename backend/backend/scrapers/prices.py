@@ -1,9 +1,24 @@
+import concurrent.futures
 import datetime
+import time
+from dataclasses import dataclass
 from decimal import Decimal
 import requests
 from sqlalchemy.orm import Session
 from backend.config import config, InvalidPriceResponse
+from backend import timing
 from backend.database import models, crud
+
+# Finnhub's free tier allows ~11 tickers; one worker per ticker keeps the call count unchanged
+MAX_STOCK_PRICE_WORKERS = 11
+
+
+@dataclass
+class PriceFetchTimings:
+    """Wall-clock seconds spent on each price source during a refresh"""
+
+    finnhub_seconds: float
+    coingecko_seconds: float
 
 
 def _get_coingecko_headers() -> dict[str, str]:
@@ -104,8 +119,19 @@ def _get_current_stock_price(asset: str) -> Decimal:
 
 
 def _get_current_stock_prices() -> dict[str, Decimal]:
-    """Gets the current market price for each stock or ETF"""
-    return {asset: _get_current_stock_price(asset) for asset in config.stock_tickers}
+    """
+    Gets the current market price for each stock or ETF
+    Tickers are fetched in parallel (one API call each, same as sequentially), and the first
+    InvalidPriceResponse raised by any ticker propagates
+    """
+    tickers = list(config.stock_tickers)
+    if not tickers:
+        return {}
+
+    max_workers = min(len(tickers), MAX_STOCK_PRICE_WORKERS)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        prices = executor.map(_get_current_stock_price, tickers)
+        return dict(zip(tickers, prices))
 
 
 def _get_current_crypto_prices() -> dict[str, Decimal]:
@@ -163,9 +189,26 @@ def get_previous_asset_prices(
     return all_prices
 
 
+def _fetch_current_asset_prices() -> tuple[dict[str, Decimal], PriceFetchTimings]:
+    """Fetches the price of each asset, timing the Finnhub and CoinGecko calls separately"""
+    start = time.perf_counter()
+    stock_prices = _get_current_stock_prices()
+    finnhub_seconds = time.perf_counter() - start
+
+    start = time.perf_counter()
+    crypto_prices = _get_current_crypto_prices()
+    coingecko_seconds = time.perf_counter() - start
+
+    timings = PriceFetchTimings(
+        finnhub_seconds=finnhub_seconds, coingecko_seconds=coingecko_seconds
+    )
+    return {**stock_prices, **crypto_prices}, timings
+
+
 def get_current_asset_prices() -> dict[str, Decimal]:
     """Returns the price of each asset (crypto and stocks)"""
-    return {**_get_current_stock_prices(), **_get_current_crypto_prices()}
+    prices, _ = _fetch_current_asset_prices()
+    return prices
 
 
 def get_cached_asset_prices(db: Session) -> dict[str, Decimal]:
@@ -189,7 +232,12 @@ def get_cached_asset_prices(db: Session) -> dict[str, Decimal]:
     # Otherwise fetch new prices, cache them and then return them
     # If the price query fails (possibly due to the rate limit, just return the stale prices)
     try:
-        price_data_dict = get_current_asset_prices()
+        price_data_dict, fetch_timings = _fetch_current_asset_prices()
+        timing.logger.info(
+            "price refresh finnhub=%.1fms coingecko=%.1fms",
+            fetch_timings.finnhub_seconds * 1000,
+            fetch_timings.coingecko_seconds * 1000,
+        )
         crud.store_live_prices(db, price_data_dict)
         return price_data_dict
     except InvalidPriceResponse as e:
