@@ -120,6 +120,6 @@ export default function App() {
 const styles = StyleSheet.create({
   rootContainer: {
     flex: 1,
-    backgroundColor: '#0B0022',
+    backgroundColor: '#050A07',
   },
 });
