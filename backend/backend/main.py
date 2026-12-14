@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from backend.jobs import schedules
 from backend.router import routes
+from backend import timing
 from contextlib import asynccontextmanager
 
 
@@ -16,3 +17,4 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Portfolio Tracker", lifespan=lifespan)
 
 app.include_router(routes.router)
+timing.install_request_timing(app)
