@@ -7,7 +7,7 @@
  * match the app because they come from the same endpoint.
  *
  * Your inputs survive a refresh: the Periodic Buy budget (E2) and each asset's Adjusted Periodic
- * Buy (column G, matched by ticker). Everything else on the tab is rewritten.
+ * Buy (column N, matched by ticker). Everything else on the tab is rewritten.
  *
  * Setup: see sheets/README.md.
  */
@@ -25,13 +25,14 @@ const PERIODIC_BUY_CELL = '$E$2';
 
 const SUMMARY_HEADERS = ['Total Cost', 'Total Value', 'Return %', 'Return $', 'Periodic Buy', 'Last Refreshed'];
 const COLUMNS = [
-  'Asset', 'Description', 'Asset Target', 'Current Allocation', 'Drift', 'Periodic Buy',
-  'Adjusted Periodic Buy', 'Shares', 'Price', 'Average Buy Price', 'Value', 'Return $', 'Return %', 'Allocation',
+  'Asset', 'Description', 'Asset Target', 'Current Allocation', 'Drift', 'Shares', 'Price', 'Average Buy Price',
+  'Value', 'Return $', 'Return %', 'Allocation', 'Periodic Buy', 'Adjusted Periodic Buy',
 ];
 const COL = {
-  ASSET: 1, DESCRIPTION: 2, TARGET: 3, CURRENT: 4, DRIFT: 5, BUY: 6, ADJUSTED: 7,
-  SHARES: 8, PRICE: 9, AVERAGE: 10, VALUE: 11, RETURN: 12, RETURN_PCT: 13, BAR: 14,
+  ASSET: 1, DESCRIPTION: 2, TARGET: 3, CURRENT: 4, DRIFT: 5, SHARES: 6, PRICE: 7, AVERAGE: 8,
+  VALUE: 9, RETURN: 10, RETURN_PCT: 11, BAR: 12, BUY: 13, ADJUSTED: 14,
 };
+const ADJUSTED_HEADER = 'Adjusted Periodic Buy';
 
 // Sections are listed in this order; anything the API adds later goes after them, alphabetically
 const MARKET_ORDER = ['Stocks', 'Crypto', 'Alternatives'];
@@ -295,14 +296,20 @@ function readPeriodicBuy_(sheet) {
   return value === '' ? DEFAULT_PERIODIC_BUY : value;
 }
 
-// Adjusted buys are keyed by ticker so they follow the asset if rows move between refreshes
+// Adjusted buys are keyed by ticker so they follow the asset if rows move between refreshes.
+// The column is found by its header, so inputs carry over even if the column layout changed.
 function readAdjustedBuys_(sheet) {
   const lastRow = sheet.getLastRow();
-  if (lastRow < FIRST_DATA_ROW) return {};
+  const lastColumn = sheet.getLastColumn();
+  if (lastRow < FIRST_DATA_ROW || lastColumn === 0) return {};
+
+  const headers = sheet.getRange(TABLE_HEADER_ROW, 1, 1, lastColumn).getValues()[0];
+  const adjustedColumn = headers.indexOf(ADJUSTED_HEADER) + 1;
+  if (adjustedColumn === 0) return {};
 
   const rowCount = lastRow - FIRST_DATA_ROW + 1;
   const tickers = sheet.getRange(FIRST_DATA_ROW, COL.ASSET, rowCount, 1).getValues();
-  const adjusted = sheet.getRange(FIRST_DATA_ROW, COL.ADJUSTED, rowCount, 1).getValues();
+  const adjusted = sheet.getRange(FIRST_DATA_ROW, adjustedColumn, rowCount, 1).getValues();
   const result = {};
   tickers.forEach(([ticker], index) => {
     const value = adjusted[index][0];
@@ -370,7 +377,7 @@ function writeTable_(sheet, layout) {
   drawSectionEdges_(sheet, rows);
   applySignColors_(sheet, rows.length);
   sheet.setFrozenRows(TABLE_HEADER_ROW);
-  sheet.autoResizeColumns(1, width - 1);
+  sheet.autoResizeColumns(1, width);
   sheet.setColumnWidth(COL.BAR, 160);
 }
 

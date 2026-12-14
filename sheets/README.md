@@ -17,7 +17,7 @@ API, so the sheet shows the same numbers as the app. It only refreshes when you 
 ## What survives a refresh
 
 - **Periodic Buy** (cell E2): your monthly budget; the Periodic Buy column is `E2 × target`.
-- **Adjusted Periodic Buy** (column G): matched by ticker, so it follows the asset if rows move.
+- **Adjusted Periodic Buy** (column N): matched by ticker, so it follows the asset if rows move.
 
 Everything else on the "Portfolio" tab is rewritten each time. Other tabs are never touched.
 
