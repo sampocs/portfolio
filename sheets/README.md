@@ -23,8 +23,9 @@ Everything else on the "Portfolio" tab is rewritten each time. Other tabs are ne
 
 ## Layout
 
-Summary row (Total Cost, Total Value, Return %, Return $, Periodic Buy, Last Refreshed), then
-assets grouped by market (Stocks blue, Crypto orange, Alternatives purple) and segment. Group and
+Summary row (Total Cost, Total Value, Return %, Return $, Periodic Buy, Last Refreshed) covering every
+position, like the app. Below it, only assets with a non-zero target are listed (so sold-off or
+parked assets like ETH, TIA and the crypto stocks drop out), grouped by market (Stocks blue, Crypto orange, Alternatives purple) and segment. Group and
 segment rows sum the rows beneath them. Drift is current minus target (red = over target,
 green = under). The Allocation bar shows current allocation, with the gap to target in grey or the
 overshoot in red.
