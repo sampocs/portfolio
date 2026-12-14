@@ -387,7 +387,7 @@ function drawSectionEdges_(sheet, rows) {
   });
 }
 
-// Drift: red when over target, green when under. Returns: green for gains, red for losses.
+// Drift: green when over target, red when under. Returns: green for gains, red for losses.
 function applySignColors_(sheet, rowCount) {
   const columnRange = (column) => sheet.getRange(FIRST_DATA_ROW, column, rowCount, 1);
   const rule = (range, condition, color) => SpreadsheetApp.newConditionalFormatRule()
@@ -398,8 +398,8 @@ function applySignColors_(sheet, rowCount) {
   const drift = columnRange(COL.DRIFT);
   const returns = [columnRange(COL.RETURN), columnRange(COL.RETURN_PCT)];
   sheet.setConditionalFormatRules([
-    rule(drift, 'whenNumberGreaterThan', LOSS_COLOR),
-    rule(drift, 'whenNumberLessThan', GAIN_COLOR),
+    rule(drift, 'whenNumberGreaterThan', GAIN_COLOR),
+    rule(drift, 'whenNumberLessThan', LOSS_COLOR),
     ...returns.flatMap((range) => [
       rule(range, 'whenNumberGreaterThan', GAIN_COLOR),
       rule(range, 'whenNumberLessThan', LOSS_COLOR),
