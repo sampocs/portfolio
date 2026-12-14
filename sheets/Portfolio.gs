@@ -2,9 +2,9 @@
  * Portfolio -> Google Sheet sync (Google Apps Script).
  *
  * Adds a "Portfolio" menu to the spreadsheet. "Refresh" pulls /positions from the portfolio API
- * and rewrites the "Portfolio" tab: a summary row, then assets grouped by market and segment with
- * targets, allocation drift, periodic buys, holdings and returns. Numbers match the app because
- * they come from the same endpoint.
+ * and rewrites the "Portfolio" tab: a summary row, then assets with a non-zero target grouped by
+ * market and segment, with targets, allocation drift, periodic buys, holdings and returns. Numbers
+ * match the app because they come from the same endpoint.
  *
  * Your inputs survive a refresh: the Periodic Buy budget (E2) and each asset's Adjusted Periodic
  * Buy (column G, matched by ticker). Everything else on the tab is rewritten.
@@ -111,7 +111,10 @@ function refreshPortfolio() {
  * "=..." strings), number formats, and the market palette used to colour it.
  */
 function buildLayout(rawPositions, adjustedByAsset) {
-  const positions = rawPositions.map(normalizePosition_);
+  const allPositions = rawPositions.map(normalizePosition_);
+
+  // Only assets you're still buying get a row; the summary row still covers everything, like the app
+  const positions = allPositions.filter((p) => p.target > 0);
   const maxBarValue = barScaleMax_(positions);
   const rows = [];
   const groupRowNumbers = [];
@@ -146,7 +149,7 @@ function buildLayout(rawPositions, adjustedByAsset) {
 
   const totalRow = totalRow_(positions, nextRowNumber(), groupRowNumbers);
   rows.push(totalRow);
-  return { rows, summary: summarize_(positions) };
+  return { rows, summary: summarize_(allPositions) };
 }
 
 function assetRow_(position, rowNumber, palette, adjustedBuy, maxBarValue) {
