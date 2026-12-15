@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
-import { createStyles, getTextStyle } from '../styles/utils';
+import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
 import { TIMING, UI } from '../constants';
 import AssetCategorySelector from '../components/AssetCategorySelector';
 import PortfolioSummary from '../components/PortfolioSummary';
@@ -22,7 +22,7 @@ import { apiService } from '../services/api';
  * Format date from YYYY-MM-DD to readable format
  */
 const formatDate = (dateString: string): string => {
-  const date = new Date(dateString);
+  const date = parseLocalDate(dateString);
   return date.toLocaleDateString('en-US', { 
     month: 'short', 
     day: 'numeric', 

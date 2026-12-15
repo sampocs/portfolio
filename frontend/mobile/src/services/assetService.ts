@@ -10,6 +10,7 @@ import { getAssetDetailData, getAssetPerformanceData, getAssetPriceData, getAsse
 import { Asset, AssetPerformanceBaseline, AssetPerformancePoint, ProcessedValueData } from '../data/types';
 import { DataMode } from '../contexts/DataContext';
 import { apiService } from './api';
+import { parseLocalDate, toLocalDateString } from '../styles/utils';
 
 export class AssetService {
   /**
@@ -83,7 +84,7 @@ export class AssetService {
     }
 
     // Append current live price as the latest data point
-    const todayString = currentDate.toISOString().split('T')[0];
+    const todayString = toLocalDateString(currentDate);
     filteredHistory.push({
       date: todayString,
       price: currentPrice
@@ -341,7 +342,7 @@ export class AssetService {
     // The history only runs through the last stored day, so today's live value is appended
     // from the position, whose buys/sells are all-time and therefore current
     const livePoint: ProcessedValueData = {
-      date: new Date().toISOString().split('T')[0],
+      date: toLocalDateString(new Date()),
       price: parseFloat(position.value),
       value: position.value,
       buys: position.buys,
@@ -379,7 +380,7 @@ export class AssetService {
     cutoffDate.setDate(cutoffDate.getDate() - days);
     
     return history
-      .filter(item => new Date(item.date) >= cutoffDate)
+      .filter(item => parseLocalDate(item.date) >= cutoffDate)
       .map(item => ({
         date: item.date,
         price: parseFloat(item.price)
@@ -391,7 +392,7 @@ export class AssetService {
     const yearStart = new Date(currentDate.getFullYear(), 0, 1);
     
     return history
-      .filter(item => new Date(item.date) >= yearStart)
+      .filter(item => parseLocalDate(item.date) >= yearStart)
       .map(item => ({
         date: item.date,
         price: parseFloat(item.price)
