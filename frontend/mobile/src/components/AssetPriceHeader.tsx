@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import { theme } from '../styles/theme';
-import { createStyles, getTextStyle } from '../styles/utils';
+import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
 import { AssetPriceChange } from '../data/assetTypes';
 import RollingText from './RollingText';
 
@@ -38,7 +38,7 @@ export default function AssetPriceHeader({ priceChange, isLoading = false, selec
   };
 
   const formatSelectedDate = (dateString: string): string => {
-    const date = new Date(dateString);
+    const date = parseLocalDate(dateString);
     const month = date.toLocaleDateString('en-US', { month: 'short' });
     const day = date.getDate();
     const year = date.getFullYear();
