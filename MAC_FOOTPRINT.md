@@ -14,7 +14,7 @@ change.
 
 | What | Where | Size | Remove |
 | --- | --- | --- | --- |
-| phone-installer's build checkout for Portfolio (a git worktree of the repo, with node_modules and the iOS build) | `~/.phone-installer/builds/portfolio/` | About 2 to 3 GB | `~/.phone-installer/phone-installer unregister portfolio` |
+| phone-installer's build checkout for Portfolio (its own clone of the repo from GitHub, with node_modules and the iOS build) | `~/.phone-installer/builds/portfolio/` | About 2 to 3 GB | `~/.phone-installer/phone-installer unregister portfolio` |
 | Conda environment for the backend (`make install`) | `$(conda info --base)/envs/portfolio` | About 1 GB | `conda env remove --name portfolio` |
 | IBeam gateway image and its stopped containers (`make start-ibeam`; the containers aren't run with `--rm`, so each run leaves one) | Docker: image `voyz/ibeam` | About 1 GB | `docker rm $(docker ps -aq --filter ancestor=voyz/ibeam)`, then `docker image rm voyz/ibeam` |
 | Git worktrees (`git gtr new`, per `.gtrconfig`) | `~/.worktrees/portfolio/` | A few hundred MB each with node_modules | `git gtr rm <branch>`, or `git gtr clean --merged` |
