@@ -26,11 +26,13 @@ npx expo prebuild --platform ios --clean
 # Prebuild rewrites the npm `ios`/`android` scripts to `expo run:*`; keep the Expo Go ones `make run-app` relies on.
 git checkout -- package.json
 
+# Building for the phone itself, not a generic device, lets -allowProvisioningUpdates register a new phone with
+# the team and add it to the signing profile; a generic build keeps reusing a profile that lacks it.
 xcodebuild \
   -workspace ios/Portfolio.xcworkspace \
   -scheme Portfolio \
   -configuration Release \
-  -destination "generic/platform=iOS" \
+  -destination "id=$DEVICE" \
   -derivedDataPath ios/build \
   -allowProvisioningUpdates \
   DEVELOPMENT_TEAM="$TEAM_ID" \
