@@ -209,7 +209,7 @@ function FinancialChart({
   const createGradientPathFromPoints = useCallback((points: any[], bounds: {top: number, bottom: number, left: number, right: number}) => {
     if (!points?.length || !bounds || !showGradient) return null;
 
-    const path = Skia.Path.Make();
+    const path = Skia.PathBuilder.Make();
 
     // Start at bottom-left corner
     path.moveTo(bounds.left, bounds.bottom);
@@ -255,7 +255,7 @@ function FinancialChart({
     path.lineTo(bounds.left, bounds.bottom);
     path.close();
 
-    return path;
+    return path.build();
   }, [showGradient]);
 
   // Notify parent component of selection changes

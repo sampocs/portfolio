@@ -1,7 +1,9 @@
-import { StyleSheet } from 'react-native';
+import { ImageStyle, StyleSheet, TextStyle, ViewStyle } from 'react-native';
 import { theme } from './theme';
 
-export const createStyles = <T extends StyleSheet.NamedStyles<T>>(styles: T): T => {
+type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
+
+export const createStyles = <T extends NamedStyles>(styles: T & NamedStyles): Readonly<T> => {
   return StyleSheet.create(styles);
 };
 
