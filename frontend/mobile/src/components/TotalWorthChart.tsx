@@ -262,7 +262,7 @@ function TotalWorthChart({ data, onDataPointSelected, isLoading = false, isCache
   const createGradientPathFromPoints = useCallback((points: any[], bounds: {top: number, bottom: number, left: number, right: number}) => {
     if (!points?.length || !bounds) return null;
 
-    const path = Skia.Path.Make();
+    const path = Skia.PathBuilder.Make();
 
     // Start at bottom-left corner
     path.moveTo(bounds.left, bounds.bottom);
@@ -311,14 +311,14 @@ function TotalWorthChart({ data, onDataPointSelected, isLoading = false, isCache
     path.lineTo(bounds.left, bounds.bottom);
     path.close();
 
-    return path;
+    return path.build();
   }, []);
 
   // Fallback path creation method
   const createGradientPath = useCallback((bounds: {top: number, bottom: number, left: number, right: number}) => {
     if (!chartData.length || !bounds) return null;
 
-    const path = Skia.Path.Make();
+    const path = Skia.PathBuilder.Make();
     const chartRange = bounds.right - bounds.left;
     const valueRange = maxValue - minValue;
     const heightRange = bounds.bottom - bounds.top;
@@ -340,7 +340,7 @@ function TotalWorthChart({ data, onDataPointSelected, isLoading = false, isCache
     path.lineTo(bounds.left, bounds.bottom);
     path.close();
 
-    return path;
+    return path.build();
   }, [chartData, maxValue, minValue]);
 
   // Notify parent component of selection changes

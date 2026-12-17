@@ -39,7 +39,7 @@ export default function SortDropdown<T extends string>({ selectedSort, onSortCha
 
   // The options render in a Modal (a separate native window), so the trigger's window
   // position is measured on open to anchor the menu directly beneath it, right-aligned
-  const triggerRef = useRef<View>(null);
+  const triggerRef = useRef<React.ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<MenuAnchor>({ top: 0, right: 0 });
 
   const selectedOption = options.find(option => option.value === selectedSort);
