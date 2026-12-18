@@ -32,9 +32,13 @@ export interface FinancialChartProps {
   isPositive?: boolean; // Override color logic
   formatLabel?: (value: number) => string; // Custom label formatting
   showGradient?: boolean;
+  height?: number;
 }
 
-const CHART_HEIGHT = 170;
+const DEFAULT_CHART_HEIGHT = 170;
+
+// The chart runs edge to edge: it cancels the screen's side padding
+const SCREEN_PADDING = theme.spacing.xl;
 
 // About one point per two pixels: enough to keep every visible turn, few enough that the stroke stays crisp
 const MAX_PLOTTED_POINTS = 180;
@@ -57,9 +61,9 @@ function FinancialChart({
   isPositive,
   formatLabel = formatCurrency,
   showGradient = true,
+  height: CHART_HEIGHT = DEFAULT_CHART_HEIGHT,
 }: FinancialChartProps) {
-  const { width } = Dimensions.get('window');
-  const chartWidth = width - theme.spacing.xl * 2;
+  const chartWidth = Dimensions.get('window').width;
 
   const loadingOpacity = useSharedValue(0);
   const overlayOpacity = useSharedValue(0);
@@ -264,6 +268,7 @@ function ScrubbedLine({
 const styles = createStyles({
   container: {
     marginBottom: 0,
+    marginHorizontal: -SCREEN_PADDING,
   },
   chartContainer: {
     position: 'relative',
@@ -272,7 +277,7 @@ const styles = createStyles({
   maxLabel: {
     position: 'absolute',
     top: -16,
-    right: theme.spacing.sm,
+    right: SCREEN_PADDING,
     color: theme.colors.muted,
     fontSize: 13,
     fontFamily: theme.typography.fontFamily,
@@ -283,7 +288,7 @@ const styles = createStyles({
   minLabel: {
     position: 'absolute',
     bottom: -17,
-    right: theme.spacing.sm,
+    right: SCREEN_PADDING,
     color: theme.colors.muted,
     fontSize: 13,
     fontFamily: theme.typography.fontFamily,

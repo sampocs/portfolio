@@ -7,12 +7,10 @@ import { getAssetLogo } from '../utils/assetRegistry';
 
 interface AssetRowProps {
   asset: Asset;
-  isFirst?: boolean;
-  isLast?: boolean;
   onPress?: (asset: Asset) => void;
 }
 
-export default function AssetRow({ asset, isFirst = false, isLast = false, onPress }: AssetRowProps) {
+export default function AssetRow({ asset, onPress }: AssetRowProps) {
   // Get image source from centralized registry
   const imageSource = getAssetLogo(asset.asset);
   
@@ -57,12 +55,7 @@ export default function AssetRow({ asset, isFirst = false, isLast = false, onPre
   };
 
   // Dynamic container style based on position
-  const containerStyle = [
-    styles.container,
-    isFirst && styles.firstContainer,
-    isLast && styles.lastContainer,
-    !isLast && styles.separatorContainer,
-  ];
+  const containerStyle = styles.container;
 
   const handlePress = () => {
     if (onPress) {
@@ -93,7 +86,7 @@ export default function AssetRow({ asset, isFirst = false, isLast = false, onPre
         <View style={styles.assetInfo}>
           <Text style={styles.ticker}>{asset.asset}</Text>
           <Text style={styles.details}>
-            {formatQuantity(parseFloat(asset.quantity))} | ${formatPrice(parseFloat(asset.current_price))}
+            {formatQuantity(parseFloat(asset.quantity))} · ${formatPrice(parseFloat(asset.current_price))}
           </Text>
         </View>
       </View>
@@ -102,45 +95,23 @@ export default function AssetRow({ asset, isFirst = false, isLast = false, onPre
         <Text style={styles.totalValue}>
           ${formatCurrency(totalValue)}
         </Text>
-        <View style={styles.returnsContainer}>
-          <Text style={[styles.returnValue, { color: isPositive ? theme.colors.success : theme.colors.destructive }]}>
-            {formatReturn(totalReturn)}
-          </Text>
-          <View style={[
-            styles.percentContainer, 
-            { backgroundColor: isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground }
-          ]}>
-            <Text style={[styles.percentText, { color: isPositive ? theme.colors.success : theme.colors.destructive }]}>
-              {formatPercent(returnsPercent)}
-            </Text>
-          </View>
-        </View>
+        <Text style={[styles.returnValue, { color: isPositive ? theme.colors.success : theme.colors.destructive }]}>
+          {formatReturn(totalReturn)} · {formatPercent(returnsPercent)}
+        </Text>
       </View>
     </Component>
   );
 }
 
 const styles = createStyles({
+  // Full-width rows divided by hairlines, with no card behind them
   container: {
-    backgroundColor: theme.colors.card,
-    padding: theme.spacing.md,
-    borderRadius: 0,
-    marginBottom: 0,
+    paddingVertical: theme.spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  firstContainer: {
-    borderTopLeftRadius: theme.borderRadius.md,
-    borderTopRightRadius: theme.borderRadius.md,
-  },
-  lastContainer: {
-    borderBottomLeftRadius: theme.borderRadius.md,
-    borderBottomRightRadius: theme.borderRadius.md,
-  },
-  separatorContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 0.5,
+    borderBottomColor: theme.colors.hairline,
   },
   leftSection: {
     flexDirection: 'row',
@@ -148,23 +119,23 @@ const styles = createStyles({
     flex: 1,
   },
   logoContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.accent,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.chip,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: theme.spacing.md,
   },
   logoImage: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     marginRight: theme.spacing.md,
   },
   logoText: {
     color: theme.colors.foreground,
     ...getTextStyle('sm', 'bold'),
-    fontSize: 12,
+    fontSize: 11,
   },
   assetInfo: {
     flex: 1,
@@ -172,15 +143,16 @@ const styles = createStyles({
   ticker: {
     color: theme.colors.foreground,
     fontSize: 16,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
   },
   details: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: theme.typography.weights.normal,
     fontFamily: theme.typography.fontFamily,
-    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+    marginTop: 1,
   },
   rightSection: {
     alignItems: 'flex-end',
@@ -188,28 +160,15 @@ const styles = createStyles({
   totalValue: {
     color: theme.colors.foreground,
     fontSize: 16,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-  },
-  returnsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   returnValue: {
-    fontSize: 12,
-    fontWeight: theme.typography.weights.normal,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-    marginRight: theme.spacing.xs,
-  },
-  percentContainer: {
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-  },
-  percentText: {
-    fontSize: 12,
-    fontWeight: theme.typography.weights.bold,
-    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
+    marginTop: 1,
   },
 });

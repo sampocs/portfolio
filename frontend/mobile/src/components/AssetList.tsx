@@ -92,20 +92,20 @@ export default function AssetList({ assets, selectedCategories, onAssetPress }: 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <Text style={styles.heading}>Holdings</Text>
         <SortDropdown
           selectedSort={selectedSort}
           onSortChange={setSelectedSort}
           options={ASSET_SORT_OPTIONS}
+          variant="plain"
         />
       </View>
 
       <View style={styles.assetsList}>
-        {sortedOpenAssets.map((asset, index) => (
+        {sortedOpenAssets.map((asset) => (
           <AssetRow
             key={asset.asset}
             asset={asset}
-            isFirst={index === 0}
-            isLast={index === sortedOpenAssets.length - 1}
             onPress={onAssetPress}
           />
         ))}
@@ -130,12 +130,10 @@ export default function AssetList({ assets, selectedCategories, onAssetPress }: 
 
           {showClosedPositions && (
             <View style={styles.assetsList}>
-              {sortedClosedAssets.map((asset, index) => (
+              {sortedClosedAssets.map((asset) => (
                 <AssetRow
                   key={asset.asset}
                   asset={asset}
-                  isFirst={index === 0}
-                  isLast={index === sortedClosedAssets.length - 1}
                   onPress={onAssetPress}
                 />
               ))}
@@ -149,12 +147,21 @@ export default function AssetList({ assets, selectedCategories, onAssetPress }: 
 
 const styles = createStyles({
   container: {
-    marginTop: theme.spacing.sm,
+    marginTop: theme.spacing.xxl,
+    // Clears the tab bar so the last row isn't hidden under it
+    paddingBottom: theme.spacing.xl,
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: theme.spacing.xs,
+  },
+  heading: {
+    color: theme.colors.foreground,
+    fontSize: 20,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
   },
   assetsList: {
     // Assets list styling

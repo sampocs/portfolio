@@ -1,100 +1,38 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Animated } from 'react-native';
-import { RefreshCcw } from 'lucide-react-native';
+import React from 'react';
+import { View, Text } from 'react-native';
 import { theme } from '../styles/theme';
-import { createStyles, getTextStyle, formatCurrency, formatPercentage } from '../styles/utils';
+import { createStyles, formatCurrency } from '../styles/utils';
 
 interface PortfolioSummaryProps {
   totalValue: number;
   totalReturn: number;
   totalReturnPercent: number;
   selectedDate?: string;
-  onSyncPress?: () => void;
-  isSyncing?: boolean;
 }
 
 /**
  * PortfolioSummary - Displays portfolio's total worth and performance metrics
- * 
- * Shows the total portfolio value, absolute and percentage returns,
- * with optional selected date for point-in-time data display.
+ *
+ * Shows the total portfolio value and its all-time return on one line; while the chart is
+ * scrubbed, the values are as of the selected date, which shows underneath.
  */
-export default function PortfolioSummary({ totalValue, totalReturn, totalReturnPercent, selectedDate, onSyncPress, isSyncing = false }: PortfolioSummaryProps) {
+export default function PortfolioSummary({ totalValue, totalReturn, totalReturnPercent, selectedDate }: PortfolioSummaryProps) {
   const isPositiveReturn = totalReturn >= 0;
-  const spinValue = useRef(new Animated.Value(0)).current;
+  const returnColor = isPositiveReturn ? theme.colors.success : theme.colors.destructive;
+  const returnAmount = formatCurrency(Math.abs(totalReturn));
+  const returnPercent = `${Math.abs(totalReturnPercent).toFixed(2)}%`;
 
-  useEffect(() => {
-    if (isSyncing) {
-      const spinAnimation = Animated.loop(
-        Animated.timing(spinValue, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        })
-      );
-      spinAnimation.start();
-      return () => spinAnimation.stop();
-    } else {
-      spinValue.setValue(0);
-    }
-  }, [isSyncing]);
-
-  const spin = spinValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
-  
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Total Worth</Text>
-      
-      <View style={styles.valueContainer}>
-        <View style={styles.valueAndCurrency}>
-          <Text style={styles.totalValue}>{formatCurrency(totalValue).replace('$', '')}</Text>
-          <Text style={styles.currency}>USD</Text>
-        </View>
-        {onSyncPress && (
-          <TouchableOpacity
-            style={[styles.syncButton, isSyncing && styles.syncButtonDisabled]}
-            onPress={isSyncing ? undefined : onSyncPress}
-            activeOpacity={isSyncing ? 1 : 0.7}
-            disabled={isSyncing}
-          >
-            <Animated.View style={isSyncing ? { transform: [{ rotate: spin }] } : undefined}>
-              <RefreshCcw 
-                size={28} 
-                color={theme.colors.muted}
-              />
-            </Animated.View>
-          </TouchableOpacity>
-        )}
-      </View>
-      
-      <View style={styles.returnsContainer}>
-        <Text style={[
-          styles.returnDollar,
-          { color: isPositiveReturn ? theme.colors.success : theme.colors.destructive }
-        ]}>
-          {totalReturn >= 0 ? '+' : ''}{formatCurrency(totalReturn)}
+      <Text style={styles.label}>Total worth</Text>
+      <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
+
+      <View style={styles.returnRow}>
+        <Text style={[styles.returnArrow, { color: returnColor }]}>{isPositiveReturn ? '▲' : '▼'}</Text>
+        <Text style={[styles.returnText, { color: returnColor }]}>
+          {returnAmount} ({returnPercent})
         </Text>
-        
-        <View style={[
-          styles.returnPercentContainer,
-          { backgroundColor: isPositiveReturn ? theme.colors.successBackground : theme.colors.destructiveBackground }
-        ]}>
-          <Text style={[
-            styles.returnPercent,
-            { color: isPositiveReturn ? theme.colors.success : theme.colors.destructive }
-          ]}>
-            {formatPercentage(totalReturnPercent)}
-          </Text>
-        </View>
-      </View>
-      
-      <View style={styles.dateContainer}>
-        <Text style={styles.selectedDate}>
-          {selectedDate || ' '}
-        </Text>
+        <Text style={styles.returnPeriod}>{selectedDate ? ` on ${selectedDate}` : ' all time'}</Text>
       </View>
     </View>
   );
@@ -102,77 +40,44 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
 
 const styles = createStyles({
   container: {
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.xl,
   },
   label: {
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
-    marginBottom: theme.spacing.xs,
-  },
-  valueContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.sm,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    letterSpacing: 0.2,
   },
   totalValue: {
     color: theme.colors.foreground,
-    fontSize: 40,
-    fontWeight: theme.typography.weights.bold,
+    fontSize: 46,
+    lineHeight: 52,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-    lineHeight: 44,
-    letterSpacing: -0.8,
+    letterSpacing: -1.4,
     fontVariant: ['tabular-nums'],
+    marginTop: 2,
   },
-  currency: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    fontWeight: theme.typography.weights.normal,
-    fontFamily: theme.typography.fontFamily,
-    marginLeft: theme.spacing.xs,
-    marginBottom: theme.spacing.xs,
-  },
-  returnsContainer: {
+  returnRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: theme.spacing.xs,
   },
-  returnDollar: {
+  returnArrow: {
+    fontSize: 10,
+    marginRight: theme.spacing.xs,
+  },
+  returnText: {
+    fontSize: 15,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
     fontVariant: ['tabular-nums'],
-    fontSize: 17,
+  },
+  returnPeriod: {
+    color: theme.colors.muted,
+    fontSize: 15,
     fontWeight: theme.typography.weights.normal,
     fontFamily: theme.typography.fontFamily,
-    marginRight: theme.spacing.sm,
-  },
-  returnPercentContainer: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.borderRadius.sm,
-  },
-  returnPercent: {
-    fontVariant: ['tabular-nums'],
-    fontSize: 15,
-    fontWeight: theme.typography.weights.bold,
-    fontFamily: theme.typography.fontFamily,
-  },
-  dateContainer: {
-    marginTop: theme.spacing.xs,
-    minHeight: 16, // Reserve space for the date text (based on small text line height)
-  },
-  selectedDate: {
-    color: theme.colors.muted,
-    ...getTextStyle('sm'),
-  },
-  valueAndCurrency: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-  },
-  syncButton: {
-    padding: theme.spacing.xs,
-    borderRadius: 8,
-    alignSelf: 'center',
-    marginBottom: theme.spacing.xs, // Offset to align with center of large value text
-  },
-  syncButtonDisabled: {
-    opacity: 0.6,
   },
 });

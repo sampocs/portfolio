@@ -10,14 +10,20 @@ export interface DurationSelectorProps<T extends string> {
   selectedDuration?: T;
   onDurationChange: (duration: T) => void;
   defaultDuration?: T;
+  // The selected range takes the chart's color: green when the period is up, red when down
+  isPositive?: boolean;
 }
 
 function DurationSelector<T extends string>({ 
   durations, 
   selectedDuration, 
   onDurationChange,
-  defaultDuration 
+  defaultDuration,
+  isPositive = true,
 }: DurationSelectorProps<T>) {
+  const tint = isPositive ? theme.colors.success : theme.colors.destructive;
+  const tintBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
+
   const [internalSelected, setInternalSelected] = useState<T>(
     selectedDuration || defaultDuration || durations[0]
   );
@@ -38,7 +44,7 @@ function DurationSelector<T extends string>({
           key={duration}
           style={[
             styles.button,
-            currentSelection === duration && styles.buttonSelected,
+            currentSelection === duration && { backgroundColor: tintBackground },
           ]}
           onPress={() => handlePress(duration)}
           activeOpacity={0.7}
@@ -46,7 +52,7 @@ function DurationSelector<T extends string>({
           <Text
             style={[
               styles.text,
-              currentSelection === duration && styles.textSelected,
+              currentSelection === duration && { color: tint },
             ]}
           >
             {duration}
@@ -59,11 +65,13 @@ function DurationSelector<T extends string>({
 
 // Convenience components for specific use cases
 export function PortfolioDurationSelector({ 
-  selectedDuration, 
-  onDurationChange 
+  selectedDuration,
+  onDurationChange,
+  isPositive,
 }: {
   selectedDuration?: PortfolioDuration;
   onDurationChange: (duration: PortfolioDuration) => void;
+  isPositive?: boolean;
 }) {
   return (
     <DurationSelector
@@ -71,16 +79,19 @@ export function PortfolioDurationSelector({
       selectedDuration={selectedDuration}
       onDurationChange={onDurationChange}
       defaultDuration={DURATIONS.INITIAL_PORTFOLIO}
+      isPositive={isPositive}
     />
   );
 }
 
 export function AssetDurationSelector({ 
-  selectedDuration, 
-  onDurationChange 
+  selectedDuration,
+  onDurationChange,
+  isPositive,
 }: {
   selectedDuration?: AssetDuration;
   onDurationChange: (duration: AssetDuration) => void;
+  isPositive?: boolean;
 }) {
   return (
     <DurationSelector
@@ -88,6 +99,7 @@ export function AssetDurationSelector({
       selectedDuration={selectedDuration}
       onDurationChange={onDurationChange}
       defaultDuration={DURATIONS.INITIAL_ASSET}
+      isPositive={isPositive}
     />
   );
 }
@@ -96,29 +108,21 @@ const styles = createStyles({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.sm,
+    marginHorizontal: -theme.spacing.xs,
     marginTop: 2,
   },
   button: {
-    flex: 1,
-    paddingVertical: 6,
-    paddingHorizontal: theme.spacing.xs,
-    marginHorizontal: theme.spacing.xs,
-    borderRadius: 16,
+    width: 50,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: 10,
     backgroundColor: theme.colors.background,
     alignItems: 'center',
   },
-  buttonSelected: {
-    backgroundColor: theme.colors.accent,
-  },
   text: {
     color: theme.colors.muted,
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: theme.typography.fontFamily,
-    fontWeight: '500',
-  },
-  textSelected: {
-    color: theme.colors.foreground,
+    fontWeight: theme.typography.weights.bold,
   },
 });
 

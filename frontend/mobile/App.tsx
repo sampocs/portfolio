@@ -90,9 +90,9 @@ function AppContent() {
         tabBarActiveTintColor: theme.colors.foreground,
         tabBarInactiveTintColor: theme.colors.muted,
         tabBarStyle: {
-          backgroundColor: theme.colors.background,
-          borderTopWidth: 1,
-          borderTopColor: theme.colors.border,
+          backgroundColor: theme.colors.tabBar,
+          borderTopWidth: 0.5,
+          borderTopColor: theme.colors.hairline,
           paddingTop: 8,
           height: 90,
         },
