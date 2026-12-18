@@ -29,7 +29,7 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
     }).format(value);
   };
 
-  // The arrow carries the direction, so the amounts are shown without +/− signs
+  // The arrow gives the dollar return its direction; the percent pill keeps its sign
   const returnColor = isPositive ? theme.colors.success : theme.colors.destructive;
   const returnBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
 
@@ -96,7 +96,7 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
           </Text>
           <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
             <Text style={[styles.percentText, { color: returnColor }]}>
-              {Math.abs(returnsPercent).toFixed(2)}%
+              {returnsPercent >= 0 ? '+' : '-'}{Math.abs(returnsPercent).toFixed(2)}%
             </Text>
           </View>
         </View>
