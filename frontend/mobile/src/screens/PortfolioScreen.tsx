@@ -3,6 +3,7 @@ import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActionSheetIO
 import { RefreshCcw, UserRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
+import { screenHeaderStyles } from '../styles/screenHeader';
 import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
 import AssetCategorySelector from '../components/AssetCategorySelector';
 import PortfolioSummary from '../components/PortfolioSummary';
@@ -359,8 +360,8 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Portfolio</Text>
+      <View style={screenHeaderStyles.header}>
+        <Text style={screenHeaderStyles.headerText}>Portfolio</Text>
         <View style={styles.headerButtons}>
           <SyncButton isSyncing={isSyncing} onPress={handleSyncPress} />
           <TouchableOpacity
@@ -454,21 +455,6 @@ const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-  },
-  header: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.xs,
-    backgroundColor: theme.colors.background,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerText: {
-    color: theme.colors.foreground,
-    fontSize: 28,
-    fontWeight: theme.typography.weights.bold,
-    fontFamily: theme.typography.fontFamily,
-    letterSpacing: -0.4,
   },
   headerButtons: {
     flexDirection: 'row',
