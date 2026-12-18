@@ -13,9 +13,11 @@
       "buildNumber": "8",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "plugins": [
+      "expo-apple-authentication",
       "expo-font",
       "expo-status-bar",
       [

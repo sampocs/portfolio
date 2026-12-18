@@ -1,14 +1,16 @@
 import datetime
+import hmac
 from fastapi import APIRouter, Request, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi import Query
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from backend.database import connection, crud
 from backend.config import config, ASSET_DURATIONS, VALID_DURATIONS
 from backend.router import transforms
 from backend.jobs import jobs
-from backend import alerts
+from backend import alerts, apple_auth
 from backend.scrapers import robinhood
 
 router = APIRouter()
@@ -18,18 +20,45 @@ _last_indexed_trades = datetime.datetime.now() - datetime.timedelta(
 )
 
 
+class AppleSignInRequest(BaseModel):
+    identity_token: str
+
+
+class SignInResponse(BaseModel):
+    session_key: str
+
+
 def verify_token(request: Request):
     """
-    Verify the request has the provided token
+    Verify the request's bearer token: either the shared secret (the Google Sheet and the
+    desktop app send it) or a session key from Sign in with Apple (the phone app)
     """
-    auth_header = request.headers.get("Authorization")
-    if not auth_header or auth_header != f"Bearer {config.fastapi_secret}":
+    auth_header = request.headers.get("Authorization") or ""
+    scheme, _, token = auth_header.partition(" ")
+    if scheme != "Bearer" or not token:
         raise HTTPException(status_code=401, detail="Unauthorized")
+
+    if hmac.compare_digest(token.encode(), config.fastapi_secret.encode()):
+        return
+    if apple_auth.is_valid_session_key(token):
+        return
+    raise HTTPException(status_code=401, detail="Unauthorized")
 
 
 @router.get("/status")
 def health_check():
     return "ok"
+
+
+@router.post("/auth/apple", response_model=SignInResponse)
+def sign_in_with_apple(body: AppleSignInRequest) -> SignInResponse:
+    """Trades an Apple identity token for a session key the app uses as its bearer token"""
+    try:
+        identity = apple_auth.verify_apple_token(body.identity_token)
+    except apple_auth.InvalidAppleToken:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    return SignInResponse(session_key=apple_auth.create_session_key(identity.sub))
 
 
 @router.get("/authenticate")
