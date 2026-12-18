@@ -33,7 +33,6 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
         ['SF Rounded, tabular', { fontFamily: 'ui-rounded' }],
         ['SF Rounded, proportional', { fontFamily: 'ui-rounded', fontVariant: [] }],
         ['SF, proportional, bold', { fontVariant: [], fontWeight: '700' }],
-        ['SF Mono (fixed width, footed 1)', { fontFamily: 'ui-monospace', letterSpacing: -2 }],
       ] as const).map(([label, extra]) => (
         <View key={label} style={{ marginTop: 6 }}>
           <Text style={styles.label}>{label}</Text>
