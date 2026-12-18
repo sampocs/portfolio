@@ -117,8 +117,7 @@ function FinancialChart({
     (index, previous) => {
       if (index === previous) return;
       runOnJS(handleIndexChange)(index);
-    },
-    [handleIndexChange]
+    }
   );
 
   React.useEffect(() => {
