@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
+import { screenHeaderStyles } from '../styles/screenHeader';
 import { createStyles, getTextStyle } from '../styles/utils';
 import { DURATIONS } from '../constants';
 import { PortfolioDurationSelector } from '../components/DurationSelector';
@@ -124,8 +125,8 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Watch List</Text>
+      <View style={screenHeaderStyles.header}>
+        <Text style={screenHeaderStyles.headerText}>Watch List</Text>
       </View>
       <ScrollView
         style={styles.scrollContent}
@@ -156,13 +157,11 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
           <Text style={styles.emptyText}>Failed to load watch list</Text>
         ) : (
           <View style={styles.assetsList}>
-            {sortedWatchlist.map((asset, index) => (
+            {sortedWatchlist.map(asset => (
               <WatchListRow
                 key={asset.asset}
                 asset={asset}
                 duration={selectedDuration}
-                isFirst={index === 0}
-                isLast={index === sortedWatchlist.length - 1}
                 onPress={handleAssetPress}
               />
             ))}
@@ -177,16 +176,6 @@ const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-  },
-  header: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-  },
-  headerText: {
-    color: theme.colors.foreground,
-    ...getTextStyle('xxl', 'bold'),
   },
   scrollContent: {
     flex: 1,

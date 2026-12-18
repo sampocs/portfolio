@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated } from 'react-native';
 import { theme } from '../styles/theme';
+import { screenHeaderStyles } from '../styles/screenHeader';
 import { createStyles, getTextStyle } from '../styles/utils';
 import { TIMING, UI, COLORS } from '../constants';
 
@@ -42,8 +43,9 @@ export default function SkeletonLoadingScreen({ title }: SkeletonLoadingScreenPr
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerText}>{title}</Text>
+      {/* Allocations hasn't moved to the shared page title yet, so its placeholder keeps the old centred one */}
+      <View style={title === 'Allocations' ? styles.centeredHeader : screenHeaderStyles.header}>
+        <Text style={title === 'Allocations' ? styles.centeredHeaderText : screenHeaderStyles.headerText}>{title}</Text>
       </View>
       
       <View style={styles.content}>
@@ -151,13 +153,13 @@ const styles = createStyles({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  header: {
+  centeredHeader: {
     paddingHorizontal: theme.spacing.xl,
     paddingVertical: theme.spacing.md,
     backgroundColor: theme.colors.background,
     alignItems: 'center',
   },
-  headerText: {
+  centeredHeaderText: {
     color: theme.colors.foreground,
     ...getTextStyle('xxl', 'bold'),
   },

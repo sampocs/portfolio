@@ -3,6 +3,7 @@ import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActionSheetIO
 import { RefreshCcw, UserRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
+import { screenHeaderStyles } from '../styles/screenHeader';
 import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
 import AssetCategorySelector from '../components/AssetCategorySelector';
 import PortfolioSummary from '../components/PortfolioSummary';
@@ -320,15 +321,25 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
 
   // The return line covers the selected range: from its first point to now, or to the point
   // being scrubbed. Profit is cash out over cash in (value + sells - buys), so deposits made
-  // during the range don't count as gains. ALL keeps the all-time figures.
-  const rangeStart = selectedGranularity !== 'ALL' && performanceData.length > 0 ? performanceData[0] : null;
-  const currentReturn = calculatePeriodReturn(
-    rangeStart,
-    portfolioSummary.totalReturn,
-    portfolioSummary.totalReturnPercent
-  );
+  // during the range don't count as gains, and the percent weighs them by how long they were
+  // invested. ALL keeps the all-time figures.
+  const hasRange = selectedGranularity !== 'ALL' && performanceData.length > 0;
+  const currentReturn = calculatePeriodReturn({
+    rangePoints: hasRange ? performanceData : null,
+    endProfit: portfolioSummary.totalReturn,
+    endDate: new Date(),
+    allTimePercent: portfolioSummary.totalReturnPercent,
+  });
+  const selectedIndex = selectedDataPoint
+    ? performanceData.findIndex(point => point.date === selectedDataPoint.date)
+    : -1;
   const selectedReturn = selectedDataPoint
-    ? calculatePeriodReturn(rangeStart, profitAt(selectedDataPoint), parseFloat(selectedDataPoint.returns))
+    ? calculatePeriodReturn({
+        rangePoints: hasRange && selectedIndex >= 0 ? performanceData.slice(0, selectedIndex + 1) : null,
+        endProfit: profitAt(selectedDataPoint),
+        endDate: new Date(selectedDataPoint.date),
+        allTimePercent: parseFloat(selectedDataPoint.returns),
+      })
     : null;
 
   const summaryData = selectedDataPoint && selectedReturn ? {
@@ -349,8 +360,8 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Portfolio</Text>
+      <View style={screenHeaderStyles.header}>
+        <Text style={screenHeaderStyles.headerText}>Portfolio</Text>
         <View style={styles.headerButtons}>
           <SyncButton isSyncing={isSyncing} onPress={handleSyncPress} />
           <TouchableOpacity
@@ -444,21 +455,6 @@ const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-  },
-  header: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.xs,
-    backgroundColor: theme.colors.background,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerText: {
-    color: theme.colors.foreground,
-    fontSize: 28,
-    fontWeight: theme.typography.weights.bold,
-    fontFamily: theme.typography.fontFamily,
-    letterSpacing: -0.4,
   },
   headerButtons: {
     flexDirection: 'row',

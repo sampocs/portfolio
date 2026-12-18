@@ -6,6 +6,7 @@ import { createStyles, getTextStyle } from '../styles/utils';
 import { WatchlistAsset } from '../data/types';
 import { PortfolioDuration } from '../data/assetTypes';
 import { getAssetLogo } from '../utils/assetRegistry';
+import ReturnArrow from './ReturnArrow';
 
 const SPARKLINE_WIDTH = 64;
 const SPARKLINE_HEIGHT = 24;
@@ -43,20 +44,26 @@ function Sparkline({ points, color }: SparklineProps) {
 interface WatchListRowProps {
   asset: WatchlistAsset;
   duration: PortfolioDuration;
-  isFirst?: boolean;
-  isLast?: boolean;
   onPress?: (asset: WatchlistAsset) => void;
 }
 
-export default function WatchListRow({ asset, duration, isFirst = false, isLast = false, onPress }: WatchListRowProps) {
-  // Get image source from centralized registry
+/**
+ * WatchListRow - One watched asset, laid out like a holding row: logo, ticker and name on the left, a sparkline,
+ * then the price over the change for the selected duration (arrow, dollar change per share, signed percent pill).
+ */
+export default function WatchListRow({ asset, duration, onPress }: WatchListRowProps) {
   const imageSource = getAssetLogo(asset.asset);
 
   const currentPrice = parseFloat(asset.current_price);
   const changePercent = parseFloat(asset.changes[duration]);
   const isPositive = changePercent >= 0;
   const changeColor = isPositive ? theme.colors.success : theme.colors.destructive;
+  const changeBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
   const sparklinePoints = (asset.sparklines[duration] ?? []).map(parseFloat);
+
+  // The API gives only the percent, so the dollar change per share comes from the price it implies at the start
+  const startPrice = currentPrice / (1 + changePercent / 100);
+  const changeAmount = Number.isFinite(startPrice) ? currentPrice - startPrice : 0;
 
   // Format numbers - matches AssetRow's formatPrice
   const formatPrice = (value: number): string => {
@@ -74,14 +81,6 @@ export default function WatchListRow({ asset, duration, isFirst = false, isLast 
     return `${sign}${Math.abs(value).toFixed(2)}%`;
   };
 
-  // Dynamic container style based on position
-  const containerStyle = [
-    styles.container,
-    isFirst && styles.firstContainer,
-    isLast && styles.lastContainer,
-    !isLast && styles.separatorContainer,
-  ];
-
   const handlePress = () => {
     if (onPress) {
       onPress(asset);
@@ -95,7 +94,7 @@ export default function WatchListRow({ asset, duration, isFirst = false, isLast 
   } : {};
 
   return (
-    <Component style={containerStyle} {...touchableProps}>
+    <Component style={styles.container} {...touchableProps}>
       <View style={styles.leftSection}>
         {imageSource ? (
           <Image
@@ -110,42 +109,39 @@ export default function WatchListRow({ asset, duration, isFirst = false, isLast 
         )}
         <View style={styles.assetInfo}>
           <Text style={styles.ticker}>{asset.asset}</Text>
-          <Text style={styles.details}>{asset.description}</Text>
+          <Text style={styles.details} numberOfLines={1}>{asset.description}</Text>
         </View>
         <Sparkline points={sparklinePoints} color={changeColor} />
       </View>
 
       <View style={styles.rightSection}>
         <Text style={styles.currentPrice}>${formatPrice(currentPrice)}</Text>
-        <Text style={[styles.percentText, { color: changeColor }]}>
-          {formatPercent(changePercent)}
-        </Text>
+        <View style={styles.changeRow}>
+          <ReturnArrow isUp={isPositive} color={changeColor} size={9} style={styles.changeArrow} />
+          <Text
+            style={[styles.changeValue, { color: changeColor }]}
+            accessibilityLabel={`${isPositive ? 'up' : 'down'} $${formatPrice(Math.abs(changeAmount))}`}
+          >
+            ${formatPrice(Math.abs(changeAmount))}
+          </Text>
+          <View style={[styles.percentPill, { backgroundColor: changeBackground }]}>
+            <Text style={[styles.percentText, { color: changeColor }]}>{formatPercent(changePercent)}</Text>
+          </View>
+        </View>
       </View>
     </Component>
   );
 }
 
+// Matches AssetRow: full-width rows divided by hairlines, with no card behind them
 const styles = createStyles({
   container: {
-    backgroundColor: theme.colors.card,
-    padding: theme.spacing.md,
-    borderRadius: 0,
-    marginBottom: 0,
+    paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  firstContainer: {
-    borderTopLeftRadius: theme.borderRadius.md,
-    borderTopRightRadius: theme.borderRadius.md,
-  },
-  lastContainer: {
-    borderBottomLeftRadius: theme.borderRadius.md,
-    borderBottomRightRadius: theme.borderRadius.md,
-  },
-  separatorContainer: {
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 0.5,
+    borderBottomColor: theme.colors.hairline,
   },
   leftSection: {
     flexDirection: 'row',
@@ -153,23 +149,23 @@ const styles = createStyles({
     flex: 1,
   },
   logoContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.accent,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.chip,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: theme.spacing.md,
   },
   logoImage: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     marginRight: theme.spacing.md,
   },
   logoText: {
     color: theme.colors.foreground,
     ...getTextStyle('sm', 'bold'),
-    fontSize: 12,
+    fontSize: 11,
   },
   assetInfo: {
     flex: 1,
@@ -177,37 +173,57 @@ const styles = createStyles({
   ticker: {
     color: theme.colors.foreground,
     fontSize: 16,
-    fontWeight: theme.typography.weights.bold,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
   },
   details: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: theme.typography.weights.normal,
     fontFamily: theme.typography.fontFamily,
-    marginTop: 2,
+    marginTop: 1,
   },
-  // Sits between the name and the price; the right margin roughly centers it in the
-  // gap once the widest prices are accounted for
   sparkline: {
     width: SPARKLINE_WIDTH,
     height: SPARKLINE_HEIGHT,
-    marginRight: 22,
+    marginHorizontal: theme.spacing.sm,
   },
+  // Wide enough for the widest change line, so the sparklines line up in a column
   rightSection: {
     alignItems: 'flex-end',
-    minWidth: 96,
+    minWidth: 150,
   },
   currentPrice: {
     color: theme.colors.foreground,
-    fontSize: 17,
-    fontWeight: theme.typography.weights.bold,
-    fontFamily: theme.typography.fontFamily,
-  },
-  percentText: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
+  changeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 1,
+  },
+  changeArrow: {
+    marginRight: 4,
+  },
+  changeValue: {
+    fontSize: 13,
+    fontWeight: theme.typography.weights.medium,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
+    marginRight: 6,
+  },
+  percentPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  percentText: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
 });

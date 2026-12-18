@@ -4,6 +4,7 @@ import { theme } from '../styles/theme';
 import { createStyles, getTextStyle } from '../styles/utils';
 import { Asset } from '../data/types';
 import { getAssetLogo } from '../utils/assetRegistry';
+import ReturnArrow from './ReturnArrow';
 
 interface AssetRowProps {
   asset: Asset;
@@ -101,8 +102,11 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
           ${formatCurrency(totalValue)}
         </Text>
         <View style={styles.returnsRow}>
-          <Text style={[styles.returnValue, { color: returnColor }]}>
-            <Text style={styles.returnArrow}>{isPositive ? '▲' : '▼'} </Text>
+          <ReturnArrow isUp={isPositive} color={returnColor} size={9} style={styles.returnArrow} />
+          <Text
+            style={[styles.returnValue, { color: returnColor }]}
+            accessibilityLabel={`${isPositive ? 'up' : 'down'} $${formatCurrency(Math.abs(totalReturn))}`}
+          >
             ${formatCurrency(Math.abs(totalReturn))}
           </Text>
           <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
@@ -190,7 +194,7 @@ const styles = createStyles({
     marginRight: 6,
   },
   returnArrow: {
-    fontSize: 9,
+    marginRight: 4,
   },
   percentPill: {
     paddingHorizontal: 6,

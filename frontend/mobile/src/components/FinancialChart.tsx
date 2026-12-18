@@ -47,7 +47,9 @@ const MAX_PLOTTED_POINTS = 180;
 const CURVE = 'monotoneX' as const;
 
 const LINE_WIDTH = 2;
-const GRADIENT_TOP_ALPHA = '4D'; // 30%
+// A fuller fill, closer to Apple Stocks than Robinhood: strong under the line, still tinted near the bottom.
+const GRADIENT_ALPHAS = ['8C', '40', '0A']; // 55%, 25%, 4%
+const GRADIENT_POSITIONS = [0, 0.55, 1];
 const SCRUB_DIMMED_OPACITY = 0.3;
 
 const INIT_PRESS_STATE = { x: 0, y: { y: 0 } };
@@ -179,7 +181,8 @@ function FinancialChart({
                       <LinearGradient
                         start={vec(0, chartBounds.top)}
                         end={vec(0, chartBounds.bottom)}
-                        colors={[lineColor + GRADIENT_TOP_ALPHA, lineColor + '00']}
+                        colors={GRADIENT_ALPHAS.map(alpha => lineColor + alpha)}
+                        positions={GRADIENT_POSITIONS}
                       />
                     </Area>
                   )}

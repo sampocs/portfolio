@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import { theme } from '../styles/theme';
+import ReturnArrow from './ReturnArrow';
 import { createStyles, formatCurrency } from '../styles/utils';
 
 interface PortfolioSummaryProps {
@@ -30,8 +31,11 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
       <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
 
       <View style={styles.returnRow}>
-        <Text style={[styles.returnText, { color: returnColor }]}>
-          <Text style={styles.returnArrow}>{isPositiveReturn ? '▲' : '▼'} </Text>
+        <ReturnArrow isUp={isPositiveReturn} color={returnColor} size={11} style={styles.returnArrow} />
+        <Text
+          style={[styles.returnText, { color: returnColor }]}
+          accessibilityLabel={`${isPositiveReturn ? 'up' : 'down'} ${returnAmount}`}
+        >
           {returnAmount}
         </Text>
         <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
@@ -69,7 +73,7 @@ const styles = createStyles({
     marginTop: theme.spacing.xs,
   },
   returnArrow: {
-    fontSize: 10,
+    marginRight: 6,
   },
   returnText: {
     fontSize: 15,

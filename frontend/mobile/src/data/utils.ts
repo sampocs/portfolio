@@ -270,20 +270,43 @@ export const profitAt = (point: PerformanceData): number =>
   parseFloat(point.value) + parseFloat(point.sells) - parseFloat(point.buys);
 
 /**
- * The return from the start of a chart range to a given profit, as a gain and a percent of what the portfolio was
- * worth when the range began. With no start point (the ALL range) or nothing held at the start, the period covers
- * the whole history, so the all-time figures are returned as they are.
+ * The return over a chart range: the gain from its first point to the end, and that gain as a percent of the money
+ * at work during the range. Deposits made during the range aren't gains, and they also join the base only for the
+ * share of the range they were invested (Modified Dietz), so a range that starts small and grows mostly by deposits
+ * doesn't show a huge percent. With no range (ALL) the all-time figures are returned as they are.
  */
-export const calculatePeriodReturn = (
-  rangeStart: PerformanceData | null,
-  endProfit: number,
-  allTimePercent: number
-): PeriodReturn => {
-  const startValue = rangeStart ? parseFloat(rangeStart.value) : 0;
-  if (!rangeStart || startValue <= 0) {
+export const calculatePeriodReturn = ({
+  rangePoints,
+  endProfit,
+  endDate,
+  allTimePercent,
+}: {
+  rangePoints: PerformanceData[] | null; // From the range's first point through the end point
+  endProfit: number;
+  endDate: Date;
+  allTimePercent: number;
+}): PeriodReturn => {
+  if (!rangePoints || rangePoints.length === 0) {
     return { amount: endProfit, percent: allTimePercent };
   }
 
-  const amount = endProfit - profitAt(rangeStart);
-  return { amount, percent: (amount / startValue) * 100 };
+  const start = rangePoints[0];
+  const amount = endProfit - profitAt(start);
+  const startTime = new Date(start.date).getTime();
+  const span = endDate.getTime() - startTime;
+
+  let base = parseFloat(start.value);
+  for (let i = 1; i < rangePoints.length; i++) {
+    const previous = rangePoints[i - 1];
+    const point = rangePoints[i];
+    const netDeposit =
+      parseFloat(point.buys) - parseFloat(previous.buys) - (parseFloat(point.sells) - parseFloat(previous.sells));
+    if (netDeposit === 0) continue;
+
+    // The share of the range this money was invested for; flows land on the date of the point that records them.
+    const invested = span > 0 ? (endDate.getTime() - new Date(point.date).getTime()) / span : 0;
+    base += netDeposit * Math.min(1, Math.max(0, invested));
+  }
+
+  return { amount, percent: base > 0 ? (amount / base) * 100 : 0 };
 };
