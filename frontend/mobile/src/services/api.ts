@@ -11,16 +11,10 @@ import { API } from "../constants";
  */
 
 /**
- * Get API token from storage or environment variable fallback
+ * The Sign in with Apple session key; the app never sends the shared access code
  */
 const getApiToken = async (): Promise<string | null> => {
-  const storedToken = await StorageService.getApiKey();
-  if (storedToken) {
-    return storedToken;
-  }
-  
-  // Fallback to environment variable for development
-  return process.env.EXPO_PUBLIC_FASTAPI_SECRET || null;
+  return await StorageService.getApiKey();
 };
 
 class ApiService {

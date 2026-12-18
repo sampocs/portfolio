@@ -54,6 +54,27 @@ export class StorageService {
   }
 
   /**
+   * Drops an access code saved by an older build, and sends that user back to the welcome
+   * screen to sign in with Apple or continue as a guest. The access code is for the Google
+   * Sheet and the desktop app only.
+   */
+  static async clearLegacyAccessCode(): Promise<void> {
+    try {
+      const legacyCode = await AsyncStorage.getItem(STORAGE_KEYS.LEGACY_ACCESS_CODE);
+      if (legacyCode === null) {
+        return;
+      }
+      await AsyncStorage.multiRemove([
+        STORAGE_KEYS.LEGACY_ACCESS_CODE,
+        STORAGE_KEYS.ONBOARDING_COMPLETED,
+        STORAGE_KEYS.DATA_MODE,
+      ]);
+    } catch (error) {
+      console.error('Error clearing legacy access code:', error);
+    }
+  }
+
+  /**
    * Mark onboarding as completed
    */
   static async setOnboardingCompleted(): Promise<void> {
