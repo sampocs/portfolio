@@ -36,11 +36,19 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
   // The list rounds share counts: whole shares from 100 up (fractions are noise there), at most 2
   // decimals below. Crypto amounts are often well under 1, so they keep up to 6. Trailing zeros
   // are dropped (245.8, 1,460, 0.85). The asset screen shows the full amount.
-  const formatQuantity = (value: number): string => {
-    const isCrypto = asset.market === 'Crypto';
-    const maximumFractionDigits = isCrypto ? 6 : value >= 100 ? 0 : 2;
-    return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits }).format(value);
+  // Shorter for big holdings; under 1 keeps 4 decimals, and tiny amounts at least 2 significant digits.
+  const quantityFractionDigits = (value: number): number => {
+    if (value >= 100) return 0;
+    if (value >= 1) return 2;
+    if (value <= 0) return 0;
+    return Math.min(8, Math.max(4, 1 - Math.floor(Math.log10(value))));
   };
+
+  const formatQuantity = (value: number): string =>
+    new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: quantityFractionDigits(value),
+    }).format(value);
 
   const formatPrice = (value: number): string => {
     if (value >= 1000) {
