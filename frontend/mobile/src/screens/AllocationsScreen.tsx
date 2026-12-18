@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 import { theme } from '../styles/theme';
 import { screenHeaderStyles } from '../styles/screenHeader';
 import { createStyles, formatCurrency } from '../styles/utils';
@@ -11,12 +13,31 @@ import AssetAllocationList from '../components/AssetAllocationList';
 import AssetChartLegend from '../components/AssetChartLegend';
 import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
 import { useData } from '../contexts/DataContext';
-import { aggregateAssetsByMarket, aggregateAssetsBySegment, marketToGeneric, segmentToGeneric, getMarketColor, getSegmentColor } from '../data/utils';
+import {
+  aggregateAssetsByMarket,
+  aggregateAssetsBySegment,
+  marketToGeneric,
+  segmentToGeneric,
+  getMarketColor,
+  getSegmentColor,
+} from '../data/utils';
 import { dollarsToRebalance } from '../data/rebalance';
 import { isClosedPosition } from '../constants';
 
+// The chips' order, which a horizontal swipe steps through
+const GROUPINGS: AllocationGroupingType[] = ['markets', 'segments', 'assets'];
+
+// A swipe counts once it's this far, or this fast, sideways
+const SWIPE_DISTANCE = 50;
+const SWIPE_VELOCITY = 500;
+
+// The new view starts faint rather than invisible, so the switch never shows a blank frame
+const SWITCH_START_OPACITY = 0.35;
+
 export default function AllocationsScreen() {
   const [selectedGrouping, setSelectedGrouping] = useState<AllocationGroupingType>('markets');
+  // Which side the new view slides in from: the right when moving forward through the chips
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [localRefreshing, setLocalRefreshing] = useState(false);
 
   const { positions, isLoading, refreshData } = useData();
@@ -54,6 +75,28 @@ export default function AllocationsScreen() {
     );
   }, [selectedGrouping, currentData, openPositions, totalValue]);
 
+  const selectGrouping = (grouping: AllocationGroupingType) => {
+    if (grouping === selectedGrouping) return;
+    setDirection(GROUPINGS.indexOf(grouping) > GROUPINGS.indexOf(selectedGrouping) ? 1 : -1);
+    setSelectedGrouping(grouping);
+  };
+
+  const step = (by: 1 | -1) => {
+    const next = GROUPINGS[GROUPINGS.indexOf(selectedGrouping) + by];
+    if (next) selectGrouping(next);
+  };
+
+  // Swiping left moves to the next chip, right to the previous one. It only claims clearly sideways drags, so the
+  // list still scrolls vertically and the chips still take taps.
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-20, 20])
+    .failOffsetY([-12, 12])
+    .onEnd(event => {
+      if (event.translationX < -SWIPE_DISTANCE || event.velocityX < -SWIPE_VELOCITY) step(1);
+      else if (event.translationX > SWIPE_DISTANCE || event.velocityX > SWIPE_VELOCITY) step(-1);
+    });
+
   const handleRefresh = async () => {
     setLocalRefreshing(true);
     try {
@@ -68,45 +111,56 @@ export default function AllocationsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={screenHeaderStyles.header}>
-        <Text style={screenHeaderStyles.headerText}>Allocations</Text>
-      </View>
-      <ScrollView
-        style={styles.scrollContent}
-        contentContainerStyle={styles.scrollInner}
-        refreshControl={
-          <RefreshControl
-            refreshing={localRefreshing}
-            onRefresh={handleRefresh}
-            colors={[theme.colors.foreground]}
-            tintColor={theme.colors.foreground}
-            progressBackgroundColor={theme.colors.card}
-          />
-        }
-      >
-        <AllocationGroupingSelector selectedGrouping={selectedGrouping} onGroupingChange={setSelectedGrouping} />
+    <GestureHandlerRootView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={screenHeaderStyles.header}>
+          <Text style={screenHeaderStyles.headerText}>Allocations</Text>
+        </View>
+        <GestureDetector gesture={swipe}>
+          <ScrollView
+            style={styles.scrollContent}
+            contentContainerStyle={styles.scrollInner}
+            refreshControl={
+              <RefreshControl
+                refreshing={localRefreshing}
+                onRefresh={handleRefresh}
+                colors={[theme.colors.foreground]}
+                tintColor={theme.colors.foreground}
+                progressBackgroundColor={theme.colors.card}
+              />
+            }
+          >
+            <AllocationGroupingSelector selectedGrouping={selectedGrouping} onGroupingChange={selectGrouping} />
 
-        <Text style={styles.totalLabel}>Total worth</Text>
-        <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
-        <Text style={styles.toMove}>
-          <Text style={styles.toMoveAmount}>${Math.round(toMove).toLocaleString('en-US')}</Text>
-          {' '}to move to be on target
-        </Text>
+            <Text style={styles.totalLabel}>Total worth</Text>
+            <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
+            <Text style={styles.toMove}>
+              <Text style={styles.toMoveAmount}>${Math.round(toMove).toLocaleString('en-US')}</Text> to move to be on
+              target
+            </Text>
 
-        {selectedGrouping === 'assets' ? (
-          <>
-            <AssetChartLegend />
-            <AssetAllocationList assets={openPositions} />
-          </>
-        ) : (
-          <>
-            <AllocationBars data={currentData} getColor={getColor} />
-            <AllocationLegend data={currentData} getColor={getColor} />
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+            <Animated.View
+              key={selectedGrouping}
+              entering={(direction === 1 ? FadeInRight : FadeInLeft)
+                .duration(220)
+                .withInitialValues({ opacity: SWITCH_START_OPACITY, transform: [{ translateX: 24 * direction }] })}
+            >
+              {selectedGrouping === 'assets' ? (
+                <>
+                  <AssetChartLegend />
+                  <AssetAllocationList assets={openPositions} />
+                </>
+              ) : (
+                <>
+                  <AllocationBars data={currentData} getColor={getColor} />
+                  <AllocationLegend data={currentData} getColor={getColor} />
+                </>
+              )}
+            </Animated.View>
+          </ScrollView>
+        </GestureDetector>
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 }
 

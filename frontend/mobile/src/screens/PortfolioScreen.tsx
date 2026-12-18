@@ -13,6 +13,7 @@ import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
 import { useData } from '../contexts/DataContext';
 import { performanceCacheManager } from '../services/performanceCache';
 import { calculatePortfolioSummary, calculatePeriodReturn, profitAt } from '../data/utils';
+import { markChartReady } from '../utils/launchGate';
 import { Asset, PerformanceData } from '../data/types';
 import { mockPerformanceData } from '../data/mockData';
 import { apiService } from '../services/api';
@@ -71,6 +72,8 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
   const [selectedGranularity, setSelectedGranularity] = useState('1Y');
   const [isChartLoading, setIsChartLoading] = useState(false);
+  // Until the first range arrives the chart is loading, not empty, so it never says "No data available" at launch
+  const [hasLoadedPerformance, setHasLoadedPerformance] = useState(false);
   const [isDataCached, setIsDataCached] = useState(false);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
@@ -225,6 +228,9 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
     } catch (error) {
       console.error('Error fetching performance data:', error);
       // Handle error - could show toast or error state
+    } finally {
+      setHasLoadedPerformance(true);
+      markChartReady();
     }
   };
 
@@ -400,7 +406,7 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
         <PortfolioChart
           data={performanceData}
           onDataPointSelected={handleDataPointSelected}
-          isLoading={isChartLoading}
+          isLoading={isChartLoading || !hasLoadedPerformance}
           isCached={isDataCached}
           selectedGranularity={selectedGranularity}
           onGranularityChange={handleGranularityChange}
