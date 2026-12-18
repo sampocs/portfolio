@@ -33,13 +33,13 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
   const returnColor = isPositive ? theme.colors.success : theme.colors.destructive;
   const returnBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
 
-  // Share counts need at most 2 decimals; crypto amounts are often well under 1, so keep up to 6.
-  // Trailing zeros are dropped either way (245.8, 132, 0.85).
+  // The list rounds share counts: whole shares from 100 up (fractions are noise there), at most 2
+  // decimals below. Crypto amounts are often well under 1, so they keep up to 6. Trailing zeros
+  // are dropped (245.8, 1,460, 0.85). The asset screen shows the full amount.
   const formatQuantity = (value: number): string => {
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: asset.market === 'Crypto' ? 6 : 2,
-    }).format(value);
+    const isCrypto = asset.market === 'Crypto';
+    const maximumFractionDigits = isCrypto ? 6 : value >= 100 ? 0 : 2;
+    return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits }).format(value);
   };
 
   const formatPrice = (value: number): string => {
