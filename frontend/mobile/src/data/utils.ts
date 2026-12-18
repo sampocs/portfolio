@@ -256,3 +256,34 @@ export const segmentToGeneric = (
   dollarDelta: segment.dollarDelta,
   percentageDelta: segment.percentageDelta,
 });
+
+export interface PeriodReturn {
+  amount: number;
+  percent: number;
+}
+
+/**
+ * Profit through a point in time: what the portfolio is worth plus what was sold, less what was paid in. The
+ * difference between two of these is the gain over the period, net of deposits.
+ */
+export const profitAt = (point: PerformanceData): number =>
+  parseFloat(point.value) + parseFloat(point.sells) - parseFloat(point.buys);
+
+/**
+ * The return from the start of a chart range to a given profit, as a gain and a percent of what the portfolio was
+ * worth when the range began. With no start point (the ALL range) or nothing held at the start, the period covers
+ * the whole history, so the all-time figures are returned as they are.
+ */
+export const calculatePeriodReturn = (
+  rangeStart: PerformanceData | null,
+  endProfit: number,
+  allTimePercent: number
+): PeriodReturn => {
+  const startValue = rangeStart ? parseFloat(rangeStart.value) : 0;
+  if (!rangeStart || startValue <= 0) {
+    return { amount: endProfit, percent: allTimePercent };
+  }
+
+  const amount = endProfit - profitAt(rangeStart);
+  return { amount, percent: (amount / startValue) * 100 };
+};
