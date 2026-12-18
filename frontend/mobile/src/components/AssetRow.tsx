@@ -29,15 +29,9 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
     }).format(value);
   };
 
-  const formatReturn = (value: number): string => {
-    const sign = value >= 0 ? '+' : '-';
-    return `${sign}$${formatCurrency(Math.abs(value))}`;
-  };
-
-  const formatPercent = (value: number): string => {
-    const sign = value >= 0 ? '+' : '-';
-    return `${sign}${Math.abs(value).toFixed(2)}%`;
-  };
+  // The arrow carries the direction, so the amounts are shown without +/− signs
+  const returnColor = isPositive ? theme.colors.success : theme.colors.destructive;
+  const returnBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
 
   const formatQuantity = (value: number): string => {
     // Format with 4 decimal places, then remove trailing zeros
@@ -86,7 +80,7 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
         <View style={styles.assetInfo}>
           <Text style={styles.ticker}>{asset.asset}</Text>
           <Text style={styles.details}>
-            {formatQuantity(parseFloat(asset.quantity))} · ${formatPrice(parseFloat(asset.current_price))}
+            {formatQuantity(parseFloat(asset.quantity))} @ ${formatPrice(parseFloat(asset.current_price))}
           </Text>
         </View>
       </View>
@@ -95,9 +89,17 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
         <Text style={styles.totalValue}>
           ${formatCurrency(totalValue)}
         </Text>
-        <Text style={[styles.returnValue, { color: isPositive ? theme.colors.success : theme.colors.destructive }]}>
-          {formatReturn(totalReturn)} · {formatPercent(returnsPercent)}
-        </Text>
+        <View style={styles.returnsRow}>
+          <Text style={[styles.returnValue, { color: returnColor }]}>
+            <Text style={styles.returnArrow}>{isPositive ? '▲' : '▼'} </Text>
+            ${formatCurrency(Math.abs(totalReturn))}
+          </Text>
+          <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
+            <Text style={[styles.percentText, { color: returnColor }]}>
+              {Math.abs(returnsPercent).toFixed(2)}%
+            </Text>
+          </View>
+        </View>
       </View>
     </Component>
   );
@@ -164,11 +166,30 @@ const styles = createStyles({
     fontFamily: theme.typography.fontFamily,
     fontVariant: ['tabular-nums'],
   },
+  returnsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
   returnValue: {
     fontSize: 13,
-    fontWeight: theme.typography.weights.semibold,
+    fontWeight: theme.typography.weights.medium,
     fontFamily: theme.typography.fontFamily,
     fontVariant: ['tabular-nums'],
-    marginTop: 1,
+    marginRight: 6,
+  },
+  returnArrow: {
+    fontSize: 9,
+  },
+  percentPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  percentText: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
 });
