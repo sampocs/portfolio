@@ -118,7 +118,10 @@ export default function WatchListRow({ asset, duration, onPress }: WatchListRowP
         <Text style={styles.currentPrice}>${formatPrice(currentPrice)}</Text>
         <View style={styles.changeRow}>
           <ReturnArrow isUp={isPositive} color={changeColor} size={9} style={styles.changeArrow} />
-          <Text style={[styles.changeValue, { color: changeColor }]}>
+          <Text
+            style={[styles.changeValue, { color: changeColor }]}
+            accessibilityLabel={`${isPositive ? 'up' : 'down'} $${formatPrice(Math.abs(changeAmount))}`}
+          >
             ${formatPrice(Math.abs(changeAmount))}
           </Text>
           <View style={[styles.percentPill, { backgroundColor: changeBackground }]}>
@@ -185,8 +188,10 @@ const styles = createStyles({
     height: SPARKLINE_HEIGHT,
     marginHorizontal: theme.spacing.sm,
   },
+  // Wide enough for the widest change line, so the sparklines line up in a column
   rightSection: {
     alignItems: 'flex-end',
+    minWidth: 150,
   },
   currentPrice: {
     color: theme.colors.foreground,

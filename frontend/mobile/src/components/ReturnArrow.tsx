@@ -18,6 +18,8 @@ export default function ReturnArrow({ isUp, color, size, style }: ReturnArrowPro
 
   return (
     <View
+      accessible={false}
+      importantForAccessibility="no"
       style={[
         {
           width: 0,

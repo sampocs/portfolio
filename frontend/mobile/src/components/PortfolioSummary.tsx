@@ -32,7 +32,12 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
 
       <View style={styles.returnRow}>
         <ReturnArrow isUp={isPositiveReturn} color={returnColor} size={11} style={styles.returnArrow} />
-        <Text style={[styles.returnText, { color: returnColor }]}>{returnAmount}</Text>
+        <Text
+          style={[styles.returnText, { color: returnColor }]}
+          accessibilityLabel={`${isPositiveReturn ? 'up' : 'down'} ${returnAmount}`}
+        >
+          {returnAmount}
+        </Text>
         <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
           <Text style={[styles.percentText, { color: returnColor }]}>{returnPercent}</Text>
         </View>

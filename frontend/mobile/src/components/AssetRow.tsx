@@ -103,7 +103,10 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
         </Text>
         <View style={styles.returnsRow}>
           <ReturnArrow isUp={isPositive} color={returnColor} size={9} style={styles.returnArrow} />
-          <Text style={[styles.returnValue, { color: returnColor }]}>
+          <Text
+            style={[styles.returnValue, { color: returnColor }]}
+            accessibilityLabel={`${isPositive ? 'up' : 'down'} $${formatCurrency(Math.abs(totalReturn))}`}
+          >
             ${formatCurrency(Math.abs(totalReturn))}
           </Text>
           <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
