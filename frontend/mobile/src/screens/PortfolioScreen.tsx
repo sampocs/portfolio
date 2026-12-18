@@ -4,14 +4,11 @@ import { CircleUserRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
-import { TIMING, UI } from '../constants';
 import AssetCategorySelector from '../components/AssetCategorySelector';
 import PortfolioSummary from '../components/PortfolioSummary';
 import PortfolioChart from '../components/PortfolioChart';
 import AssetList from '../components/AssetList';
 import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
-import DataModeModal from '../components/DataModeModal';
-import WelcomeScreen from './WelcomeScreen';
 import { useData } from '../contexts/DataContext';
 import { performanceCacheManager } from '../services/performanceCache';
 import { calculatePortfolioSummary } from '../data/utils';
@@ -53,16 +50,11 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   // State for chart interaction
   const [selectedDataPoint, setSelectedDataPoint] = useState<PerformanceData | null>(null);
   
-  // State for modal
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [longPressTimer, setLongPressTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
-  const [showWelcomeScreen, setShowWelcomeScreen] = useState(false);
-  
   // State for sync functionality
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Use shared positions data from context
-  const { positions, isLoading: positionsLoading, isRefreshing: positionsRefreshing, refreshData, dataMode, switchToDemo, switchToLive, setAuthenticated, isAuthenticated, signOut } = useData();
+  const { positions, isLoading: positionsLoading, isRefreshing: positionsRefreshing, refreshData, dataMode, isAuthenticated, signOut } = useData();
 
   // Local state for performance data and chart-specific loading
   const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
@@ -129,58 +121,6 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
     setSelectedDataPoint(dataPoint);
   };
 
-  /**
-   * Handle long press gesture start - triggers data mode modal after delay
-   */
-  const handleHeaderPressIn = () => {
-    const timer = setTimeout(() => {
-      setIsModalVisible(true);
-    }, TIMING.LONG_PRESS_DURATION);
-    setLongPressTimer(timer);
-  };
-
-  /**
-   * Handle long press gesture end - cancels timer if released early
-   */
-  const handleHeaderPressOut = () => {
-    if (longPressTimer) {
-      clearTimeout(longPressTimer);
-      setLongPressTimer(null);
-    }
-  };
-
-  // Modal handlers
-  const handleModalConfirm = async () => {
-    setIsModalVisible(false);
-    
-    // Bidirectional switching
-    if (dataMode === 'live') {
-      switchToDemo();
-    } else {
-      // Try to switch to live mode
-      const result = await switchToLive();
-      if (!result.success && result.needsAuth) {
-        // User needs to authenticate - show welcome screen
-        setShowWelcomeScreen(true);
-      }
-    }
-  };
-
-  const handleModalCancel = () => {
-    setIsModalVisible(false);
-  };
-
-  // Welcome screen handlers (for re-authentication)
-  const handleAuthenticationSuccess = async () => {
-    setShowWelcomeScreen(false);
-    await setAuthenticated(true);
-  };
-
-  const handleWelcomeDemoMode = () => {
-    setShowWelcomeScreen(false);
-    // Already in demo mode, so just stay there
-  };
-
   // Signing out and leaving guest mode both go back to the welcome screen
   const handleAccountPress = () => {
     ActionSheetIOS.showActionSheetWithOptions(
@@ -232,15 +172,6 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
       setIsSyncing(false);
     }
   };
-
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if (longPressTimer) {
-        clearTimeout(longPressTimer);
-      }
-    };
-  }, [longPressTimer]);
 
   // Get filtered asset symbols based on selected categories
   const getFilteredAssetSymbols = (positions: Asset[]): string[] | undefined => {
@@ -396,26 +327,10 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
     return <SkeletonLoadingScreen title="Portfolio" />;
   }
 
-  // Show welcome screen for re-authentication if needed
-  if (showWelcomeScreen) {
-    return (
-      <WelcomeScreen
-        onAuthenticationSuccess={handleAuthenticationSuccess}
-        onDemoMode={handleWelcomeDemoMode}
-      />
-    );
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity
-          activeOpacity={UI.TOUCHABLE_OPACITY_ACTIVE}
-          onPressIn={handleHeaderPressIn}
-          onPressOut={handleHeaderPressOut}
-        >
-          <Text style={styles.headerText}>Portfolio</Text>
-        </TouchableOpacity>
+        <Text style={styles.headerText}>Portfolio</Text>
         <TouchableOpacity
           style={styles.accountButton}
           onPress={handleAccountPress}
@@ -463,13 +378,6 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
           onAssetPress={handleAssetPress}
         />
       </ScrollView>
-      
-      <DataModeModal
-        visible={isModalVisible}
-        currentMode={dataMode}
-        onConfirm={handleModalConfirm}
-        onCancel={handleModalCancel}
-      />
     </SafeAreaView>
   );
 }
