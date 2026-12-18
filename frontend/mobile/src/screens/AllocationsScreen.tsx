@@ -31,6 +31,9 @@ const GROUPINGS: AllocationGroupingType[] = ['markets', 'segments', 'assets'];
 const SWIPE_DISTANCE = 50;
 const SWIPE_VELOCITY = 500;
 
+// The new view starts faint rather than invisible, so the switch never shows a blank frame
+const SWITCH_START_OPACITY = 0.35;
+
 export default function AllocationsScreen() {
   const [selectedGrouping, setSelectedGrouping] = useState<AllocationGroupingType>('markets');
   // Which side the new view slides in from: the right when moving forward through the chips
@@ -136,7 +139,12 @@ export default function AllocationsScreen() {
               target
             </Text>
 
-            <Animated.View key={selectedGrouping} entering={(direction === 1 ? FadeInRight : FadeInLeft).duration(220)}>
+            <Animated.View
+              key={selectedGrouping}
+              entering={(direction === 1 ? FadeInRight : FadeInLeft)
+                .duration(220)
+                .withInitialValues({ opacity: SWITCH_START_OPACITY, transform: [{ translateX: 24 * direction }] })}
+            >
               {selectedGrouping === 'assets' ? (
                 <>
                   <AssetChartLegend />
