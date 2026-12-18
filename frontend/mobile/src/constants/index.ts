@@ -7,7 +7,6 @@
 
 // Timing Constants
 export const TIMING = {
-  LONG_PRESS_DURATION: 2000, // 2 seconds for portfolio header long press
   CACHE_EXPIRY_MINUTES: 60, // 1 hour cache expiry for performance data
   ANIMATION_DURATION: 1000, // 1 second for loading animations
   PULSE_ANIMATION_DURATION: 1000, // 1 second pulse duration

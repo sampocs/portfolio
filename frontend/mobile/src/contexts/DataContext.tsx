@@ -26,7 +26,6 @@ interface DataContextType {
   hasCompletedOnboarding: boolean;
   refreshData: () => Promise<void>;
   switchToDemo: () => Promise<void>;
-  switchToLive: () => Promise<{ success: boolean; needsAuth?: boolean }>;
   setAuthenticated: (authenticated: boolean) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -107,40 +106,6 @@ export function DataProvider({ children }: DataProviderProps) {
     await StorageService.storeDataMode('demo');
     await StorageService.setOnboardingCompleted();
     setHasCompletedOnboarding(true);
-  };
-
-  /**
-   * Switch to live mode with authentication and data validation
-   */
-  const switchToLive = async (): Promise<{ success: boolean; needsAuth?: boolean }> => {
-    setError(null);
-    
-    const hasValidAuth = await StorageService.isAuthenticated();
-    if (!hasValidAuth) {
-      return { success: false, needsAuth: true };
-    }
-    
-    if (liveData.length > 0) {
-      // Use cached data for instant switch
-      setDataMode('live');
-      await StorageService.storeDataMode('live');
-      return { success: true };
-    } else {
-      // Fetch fresh data with loading state
-      setIsLoading(true);
-      setDataMode('live');
-      
-      try {
-        await fetchLiveData(false);
-        await StorageService.storeDataMode('live');
-        return { success: true };
-      } catch (error) {
-        console.error('Error fetching live data during switch:', error);
-        setDataMode('demo');
-        await StorageService.storeDataMode('demo');
-        return { success: false };
-      }
-    }
   };
 
   // Check authentication, onboarding status, and data mode preference on app start
@@ -232,7 +197,6 @@ export function DataProvider({ children }: DataProviderProps) {
     hasCompletedOnboarding,
     refreshData,
     switchToDemo,
-    switchToLive,
     setAuthenticated: setAuthenticatedAndFetchData,
     signOut,
   };
