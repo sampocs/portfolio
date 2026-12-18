@@ -33,9 +33,13 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
   const returnColor = isPositive ? theme.colors.success : theme.colors.destructive;
   const returnBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
 
+  // Share counts need at most 2 decimals; crypto amounts are often well under 1, so keep up to 6.
+  // Trailing zeros are dropped either way (245.8, 132, 0.85).
   const formatQuantity = (value: number): string => {
-    // Format with 4 decimal places, then remove trailing zeros
-    return value.toFixed(4).replace(/\.?0+$/, '');
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: asset.market === 'Crypto' ? 6 : 2,
+    }).format(value);
   };
 
   const formatPrice = (value: number): string => {
