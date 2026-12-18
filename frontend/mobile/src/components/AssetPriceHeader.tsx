@@ -143,6 +143,8 @@ const styles = createStyles({
     fontWeight: theme.typography.weights.bold,
     fontFamily: theme.typography.fontFamily,
     lineHeight: 40,
+    letterSpacing: -0.7,
+    fontVariant: ['tabular-nums'],
   },
   changeContainer: {
     flexDirection: 'row',
@@ -150,6 +152,7 @@ const styles = createStyles({
     marginTop: -6, // Increased negative margin to bring it even closer
   },
   changeAmount: {
+    fontVariant: ['tabular-nums'],
     fontSize: 15, // Reduced from 17px to 15px
     fontWeight: theme.typography.weights.normal,
     fontFamily: theme.typography.fontFamily,
@@ -161,6 +164,7 @@ const styles = createStyles({
     borderRadius: theme.borderRadius.sm,
   },
   changePercent: {
+    fontVariant: ['tabular-nums'],
     fontSize: 13, // Reduced from 15px to 13px
     fontWeight: theme.typography.weights.bold,
     fontFamily: theme.typography.fontFamily,

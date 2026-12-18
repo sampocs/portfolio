@@ -121,6 +121,8 @@ const styles = createStyles({
     fontWeight: theme.typography.weights.bold,
     fontFamily: theme.typography.fontFamily,
     lineHeight: 44,
+    letterSpacing: -0.8,
+    fontVariant: ['tabular-nums'],
   },
   currency: {
     color: theme.colors.muted,
@@ -135,6 +137,7 @@ const styles = createStyles({
     alignItems: 'center',
   },
   returnDollar: {
+    fontVariant: ['tabular-nums'],
     fontSize: 17,
     fontWeight: theme.typography.weights.normal,
     fontFamily: theme.typography.fontFamily,
@@ -146,6 +149,7 @@ const styles = createStyles({
     borderRadius: theme.borderRadius.sm,
   },
   returnPercent: {
+    fontVariant: ['tabular-nums'],
     fontSize: 15,
     fontWeight: theme.typography.weights.bold,
     fontFamily: theme.typography.fontFamily,
