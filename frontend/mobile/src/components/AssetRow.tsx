@@ -33,10 +33,9 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
   const returnColor = isPositive ? theme.colors.success : theme.colors.destructive;
   const returnBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
 
-  // The list rounds share counts: whole shares from 100 up (fractions are noise there), at most 2
-  // decimals below. Crypto amounts are often well under 1, so they keep up to 6. Trailing zeros
-  // are dropped (245.8, 1,460, 0.85). The asset screen shows the full amount.
-  // Shorter for big holdings; under 1 keeps 4 decimals, and tiny amounts at least 2 significant digits.
+  // The list rounds share counts: whole shares from 100 up (fractions are noise there), 2 decimals
+  // from 1 to 99, 4 below 1, and at least 2 significant digits for tiny amounts. Trailing zeros are
+  // dropped (245.8, 1,460, 0.85). The asset screen shows the full amount.
   const quantityFractionDigits = (value: number): number => {
     if (value >= 100) return 0;
     if (value >= 1) return 2;
