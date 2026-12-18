@@ -21,7 +21,8 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
   const isPositiveReturn = totalReturn >= 0;
   const returnColor = isPositiveReturn ? theme.colors.success : theme.colors.destructive;
   const returnAmount = formatCurrency(Math.abs(totalReturn));
-  const returnPercent = `${Math.abs(totalReturnPercent).toFixed(2)}%`;
+  const returnBackground = isPositiveReturn ? theme.colors.successBackground : theme.colors.destructiveBackground;
+  const returnPercent = `${totalReturnPercent >= 0 ? '+' : '-'}${Math.abs(totalReturnPercent).toFixed(2)}%`;
 
   return (
     <View style={styles.container}>
@@ -29,11 +30,14 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
       <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
 
       <View style={styles.returnRow}>
-        <Text style={[styles.returnArrow, { color: returnColor }]}>{isPositiveReturn ? '▲' : '▼'}</Text>
         <Text style={[styles.returnText, { color: returnColor }]}>
-          {returnAmount} ({returnPercent})
+          <Text style={styles.returnArrow}>{isPositiveReturn ? '▲' : '▼'} </Text>
+          {returnAmount}
         </Text>
-        <Text style={styles.returnPeriod}>{selectedDate ? ` on ${selectedDate}` : ` ${periodLabel}`}</Text>
+        <View style={[styles.percentPill, { backgroundColor: returnBackground }]}>
+          <Text style={[styles.percentText, { color: returnColor }]}>{returnPercent}</Text>
+        </View>
+        <Text style={styles.returnPeriod}>{selectedDate ? `on ${selectedDate}` : periodLabel}</Text>
       </View>
     </View>
   );
@@ -57,7 +61,6 @@ const styles = createStyles({
     fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
     letterSpacing: -1.2,
-    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   returnRow: {
@@ -67,15 +70,27 @@ const styles = createStyles({
   },
   returnArrow: {
     fontSize: 10,
-    marginRight: theme.spacing.xs,
   },
   returnText: {
     fontSize: 15,
     fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
     fontVariant: ['tabular-nums'],
+    marginRight: 7,
+  },
+  percentPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  percentText: {
+    fontSize: 14,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
   returnPeriod: {
+    marginLeft: 7,
     color: theme.colors.muted,
     fontSize: 15,
     fontWeight: theme.typography.weights.normal,

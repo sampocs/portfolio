@@ -17,10 +17,10 @@ function percentOfInvested(amount: number, invested: number): number {
   return invested > 0 ? (amount / invested) * 100 : 0;
 }
 
-// Quantity formatted with up to 4 decimals (toLocaleString already omits trailing
-// fractional zeros, so no extra stripping is needed).
+// The full quantity held, up to 8 decimals (enough for satoshis); toLocaleString already omits
+// trailing fractional zeros, so no extra stripping is needed.
 function formatOwned(value: number): string {
-  return value.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return value.toLocaleString('en-US', { maximumFractionDigits: 8 });
 }
 
 // A currency amount with an explicit "+" prefix for non-negative values (formatCurrency
