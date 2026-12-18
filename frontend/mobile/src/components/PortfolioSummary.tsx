@@ -57,7 +57,6 @@ const styles = createStyles({
     fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
     letterSpacing: -1.2,
-    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   returnRow: {
