@@ -180,6 +180,20 @@ class Config(BaseSettings):
     postgres_url: str = Field(alias="POSTGRES_URL")
     fastapi_secret: str = Field(alias="FASTAPI_SECRET")
 
+    # Sign in with Apple, for the phone app. FASTAPI_SECRET stays valid for the Google Sheet
+    # and the desktop app. Only tokens minted for this bundle id are accepted, so only builds
+    # signed by our team can sign in; APPLE_ALLOWED_SUBS (comma-separated Apple user ids)
+    # narrows that to specific Apple accounts when set
+    apple_bundle_id: str = Field(
+        alias="APPLE_BUNDLE_ID", default="com.sampochyly.portfolio"
+    )
+    apple_jwks_url: str = Field(
+        alias="APPLE_JWKS_URL", default="https://appleid.apple.com/auth/keys"
+    )
+    apple_allowed_subs: Annotated[set[str], NoDecode] = Field(
+        alias="APPLE_ALLOWED_SUBS", default_factory=set
+    )
+
     finhub_api_token: str = Field(alias="FINHUB_API_TOKEN")
     tilingo_api_token: str = Field(alias="TILINGO_API_TOKEN")
     coingecko_api_token: str = Field(alias="COINGECKO_API_TOKEN", default="")
@@ -219,6 +233,14 @@ class Config(BaseSettings):
                 f"Valid values: {', '.join(valid_values)}"
             )
         return parsed
+
+    @field_validator("apple_allowed_subs", mode="before")
+    @classmethod
+    def _parse_apple_allowed_subs(cls, value: object) -> set[str]:
+        """Parses the comma-separated `APPLE_ALLOWED_SUBS` env var into a set of values"""
+        if not isinstance(value, str):
+            return set(value) if value else set()
+        return {item.strip() for item in value.split(",") if item.strip()}
 
     @model_validator(mode="after")
     def validate_ibind_config(self) -> "Config":

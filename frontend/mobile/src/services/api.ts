@@ -52,34 +52,28 @@ class ApiService {
   }
 
   /**
-   * Authenticate user with invite code
+   * Trade an Apple identity token for a session key, which then serves as the API token
    */
-  async authenticate(inviteCode: string): Promise<{ success: boolean; message?: string }> {
+  async signInWithApple(identityToken: string): Promise<{ success: boolean; sessionKey?: string; message?: string }> {
     try {
-      await this.makeRequest<any>("/authenticate", inviteCode);
-      return { success: true };
-    } catch (error) {
-      console.error("Authentication failed:", error);
-      
-      if (error instanceof Error) {
-        if (error.message.includes("401")) {
-          return { success: false, message: "Invalid invite code" };
-        }
-        if (error.message.includes("403")) {
-          return { success: false, message: "Access denied" };
-        }
-        if (error.message.includes("429")) {
-          return { success: false, message: "Too many attempts. Please try again later." };
-        }
-        if (error.message.includes("500")) {
-          return { success: false, message: "Server error. Please try again." };
-        }
+      const response = await fetch(`${API.BASE_URL}/auth/apple`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identity_token: identityToken }),
+      });
+
+      if (response.status === 401) {
+        return { success: false, message: "This Apple account can't access this portfolio" };
       }
-      
-      return { 
-        success: false, 
-        message: "Authentication failed. Please check your invite code and try again." 
-      };
+      if (!response.ok) {
+        return { success: false, message: "Server error. Please try again." };
+      }
+
+      const { session_key } = await response.json();
+      return { success: true, sessionKey: session_key };
+    } catch (error) {
+      console.error("Apple sign-in failed:", error);
+      return { success: false, message: "Couldn't reach the server. Please try again." };
     }
   }
 

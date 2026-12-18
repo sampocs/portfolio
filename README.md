@@ -10,6 +10,9 @@
 
 ## Auth
 
+- The API takes a bearer token: the phone app gets one from Sign in with Apple (`POST /auth/apple`), while the
+  Google Sheet and the desktop app send `FASTAPI_SECRET`. `APPLE_ALLOWED_SUBS` can pin sign-in to specific Apple
+  accounts; each sign-in logs its Apple user id.
 - [IBKR Oauth1](https://github.com/Voyz/ibind/wiki/OAuth-1.0a)
 - [Coinbase API Keys](https://www.coinbase.com/settings/api)
 

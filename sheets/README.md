@@ -9,7 +9,8 @@ API, so the sheet shows the same numbers as the app. It only refreshes when you 
 1. Open the spreadsheet → **Extensions → Apps Script**.
 2. Replace the contents of `Code.gs` with `Portfolio.gs` from this folder and click **Save**.
 3. Reload the spreadsheet. A **Portfolio** menu appears.
-4. **Portfolio → Set API token…** and paste the password you use to log in to the app.
+4. **Portfolio → Set API token…** and paste the backend's `FASTAPI_SECRET` (the access code the app
+   used before it switched to Sign in with Apple; the API still accepts it).
    The first menu click asks you to authorize the script (it needs to edit this spreadsheet
    and call the API).
 5. **Portfolio → Refresh**.

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, Keyboard } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle } from '../styles/utils';
 import { apiService } from '../services/api';
@@ -8,10 +9,14 @@ import { StorageService } from '../services/storage';
 
 /**
  * WelcomeScreen - Initial onboarding screen for new users
- * 
- * Allows users to either authenticate with an invite code for live data
+ *
+ * Allows users to either sign in with Apple for live data
  * or proceed to demo mode for exploration without authentication.
  */
+
+// expo-apple-authentication rejects with this code when the user dismisses the Apple sheet
+const APPLE_SIGN_IN_CANCELED = 'ERR_REQUEST_CANCELED';
+const APPLE_BUTTON_HEIGHT = 50;
 
 interface WelcomeScreenProps {
   onAuthenticationSuccess: () => void;
@@ -19,92 +24,83 @@ interface WelcomeScreenProps {
 }
 
 export default function WelcomeScreen({ onAuthenticationSuccess, onDemoMode }: WelcomeScreenProps) {
-  const [inviteCode, setInviteCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmitInviteCode = async () => {
-    if (!inviteCode.trim()) {
-      setError('Please enter an invite code');
+  const handleSignInWithApple = async () => {
+    setError(null);
+
+    let identityToken: string | null;
+    try {
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      });
+      identityToken = credential.identityToken;
+    } catch (signInError) {
+      if ((signInError as { code?: string }).code !== APPLE_SIGN_IN_CANCELED) {
+        console.error('Apple sign-in error:', signInError);
+        setError("Couldn't sign in with Apple. Please try again.");
+      }
+      return;
+    }
+
+    if (!identityToken) {
+      setError("Couldn't sign in with Apple. Please try again.");
       return;
     }
 
     setIsLoading(true);
-    setError(null);
-
-    try {
-      const result = await apiService.authenticate(inviteCode.trim());
-      
-      if (result.success) {
-        // Store the API key and proceed to live mode
-        await StorageService.storeApiKey(inviteCode.trim());
-        onAuthenticationSuccess();
-        // Keep loading state - don't set setIsLoading(false) on success
-        // The loading will persist until this screen transitions away
-      } else {
-        setError(result.message || 'Invalid invite code');
-        setIsLoading(false);
-      }
-    } catch (error) {
-      console.error('Authentication error:', error);
-      setError('Authentication failed. Please try again.');
+    const result = await apiService.signInWithApple(identityToken);
+    if (!result.success || !result.sessionKey) {
+      setError(result.message || 'Sign in failed. Please try again.');
       setIsLoading(false);
+      return;
     }
-  };
 
-  const handleDemoMode = () => {
-    onDemoMode();
+    // The session key replaces the old invite code as the stored API token
+    await StorageService.storeApiKey(result.sessionKey);
+    onAuthenticationSuccess();
+    // Keep the loading state: it persists until this screen transitions away
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.content}>
+      <View style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.title}>Welcome to Portfolio</Text>
-          <Text style={styles.subtitle}>Enter your invite code to get started</Text>
+          <Text style={styles.subtitle}>Sign in to see your portfolio</Text>
         </View>
 
         <View style={styles.form}>
-          <TextInput
-            style={[styles.input, error ? styles.inputError : null]}
-            placeholder="Invite Code"
-            placeholderTextColor={theme.colors.muted}
-            value={inviteCode}
-            onChangeText={setInviteCode}
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!isLoading}
-          />
+          {isLoading ? (
+            <ActivityIndicator style={styles.appleButton} color={theme.colors.foreground} />
+          ) : (
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+              cornerRadius={theme.borderRadius.md}
+              style={styles.appleButton}
+              onPress={handleSignInWithApple}
+            />
+          )}
 
           {error && (
             <Text style={styles.errorText}>{error}</Text>
           )}
-
-          <TouchableOpacity
-            style={[styles.primaryButton, isLoading && styles.buttonDisabled]}
-            onPress={handleSubmitInviteCode}
-            disabled={isLoading}
-          >
-            <Text style={styles.primaryButtonText}>
-              {isLoading ? 'Authenticating...' : 'Continue'}
-            </Text>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.footer}>
           <Text style={styles.orText}>or</Text>
-          
+
           <TouchableOpacity
             style={styles.secondaryButton}
-            onPress={handleDemoMode}
+            onPress={onDemoMode}
             disabled={isLoading}
           >
             <Text style={styles.secondaryButtonText}>Try Demo Mode</Text>
           </TouchableOpacity>
         </View>
-        </View>
-      </TouchableWithoutFeedback>
+      </View>
     </SafeAreaView>
   );
 }
@@ -136,39 +132,15 @@ const styles = createStyles({
   form: {
     marginBottom: theme.spacing.xxxl,
   },
-  input: {
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.borderRadius.md,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    color: theme.colors.foreground,
-    ...getTextStyle('lg', 'normal'),
-    marginBottom: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  inputError: {
-    borderColor: theme.colors.destructive,
+  appleButton: {
+    height: APPLE_BUTTON_HEIGHT,
+    width: '100%',
   },
   errorText: {
     color: theme.colors.destructive,
     ...getTextStyle('sm', 'normal'),
-    marginBottom: theme.spacing.lg,
+    marginTop: theme.spacing.lg,
     textAlign: 'center',
-  },
-  primaryButton: {
-    backgroundColor: theme.colors.accent,
-    paddingVertical: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.xl,
-    borderRadius: theme.borderRadius.md,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  primaryButtonText: {
-    color: theme.colors.foreground,
-    ...getTextStyle('lg', 'semibold'),
   },
   footer: {
     alignItems: 'center',
