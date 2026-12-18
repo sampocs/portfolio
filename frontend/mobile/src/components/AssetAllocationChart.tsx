@@ -4,7 +4,7 @@ import { theme } from '../styles/theme';
 import { createStyles, getTextStyle } from '../styles/utils';
 import { Asset } from '../data/types';
 import { getAssetLogo } from '../utils/assetRegistry';
-import { formatAllocationPercent, rebalanceAction } from '../data/rebalance';
+import { formatCurrentShare, formatTargetShare, rebalanceAction } from '../data/rebalance';
 
 interface AssetAllocationChartProps {
   assets: Asset[];
@@ -73,8 +73,15 @@ function AllocationRow({ asset, totalValue, maxAllocation }: { asset: Asset; tot
           <Text style={styles.name} numberOfLines={1}>{asset.description}</Text>
           <Text style={styles.action}>{rebalanceAction(dollarsOverTarget)}</Text>
         </View>
-        <ShareBar share={current} maxAllocation={maxAllocation} color={currentColor} labelColor={currentColor} />
         <ShareBar
+          label={formatCurrentShare(current)}
+          share={current}
+          maxAllocation={maxAllocation}
+          color={currentColor}
+          labelColor={currentColor}
+        />
+        <ShareBar
+          label={formatTargetShare(target)}
           share={target}
           maxAllocation={maxAllocation}
           color={theme.colors.allocationTargetBar}
@@ -86,11 +93,13 @@ function AllocationRow({ asset, totalValue, maxAllocation }: { asset: Asset; tot
 }
 
 function ShareBar({
+  label,
   share,
   maxAllocation,
   color,
   labelColor,
 }: {
+  label: string;
   share: number;
   maxAllocation: number;
   color: string;
@@ -100,7 +109,7 @@ function ShareBar({
   return (
     <View style={styles.barRow}>
       <View style={[styles.bar, { width, backgroundColor: color }]} />
-      <Text style={[styles.barLabel, { color: labelColor }]}>{formatAllocationPercent(share)}</Text>
+      <Text style={[styles.barLabel, { color: labelColor }]}>{label}</Text>
     </View>
   );
 }

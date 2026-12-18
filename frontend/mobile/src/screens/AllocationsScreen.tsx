@@ -91,7 +91,7 @@ export default function AllocationsScreen() {
         <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
         <Text style={styles.toMove}>
           <Text style={styles.toMoveAmount}>${Math.round(toMove).toLocaleString('en-US')}</Text>
-          {'  '}to move to be on target
+          {' '}to move to be on target
         </Text>
 
         {selectedGrouping === 'assets' ? (

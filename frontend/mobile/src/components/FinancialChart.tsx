@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedReaction,
   useDerivedValue,
   withTiming,
+  withDelay,
   runOnJS,
   Easing,
 } from 'react-native-reanimated';
@@ -15,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, formatCurrency } from '../styles/utils';
 import { downsample, upsample } from '../utils/downsample';
+import { TIMING } from '../constants';
 
 export interface ChartDataPoint {
   x: number;
@@ -50,8 +52,10 @@ const RANGE_MORPH = { type: 'timing', duration: 380, easing: Easing.out(Easing.c
 // While a new range loads, the old line stays put, dimmed to this
 const LOADING_OPACITY = 0.45;
 
-// How long the first line takes to draw in
+// How long the first line takes to draw in, and how long it waits first: as long as the launch logo takes to fade,
+// so the whole sweep shows instead of happening under the logo (or under a screen still sliding in)
 const REVEAL_DURATION = 650;
+const REVEAL_DELAY = TIMING.LAUNCH_FADE_OUT;
 
 // The curve passes through every point without overshooting it, so peaks and dips are never exaggerated
 const CURVE = 'monotoneX' as const;
@@ -159,9 +163,12 @@ function FinancialChart({
       return;
     }
     if (hasRevealed) return;
-    reveal.value = withTiming(1, { duration: REVEAL_DURATION, easing: Easing.out(Easing.cubic) }, finished => {
-      if (finished) runOnJS(setHasRevealed)(true);
-    });
+    reveal.value = withDelay(
+      REVEAL_DELAY,
+      withTiming(1, { duration: REVEAL_DURATION, easing: Easing.out(Easing.cubic) }, finished => {
+        if (finished) runOnJS(setHasRevealed)(true);
+      })
+    );
   }, [canPlot]);
   const revealClip = useDerivedValue(() => rect(0, 0, reveal.value * chartWidth, CHART_HEIGHT));
   const labelsAnimatedStyle = useAnimatedStyle(() => ({ opacity: reveal.value }));

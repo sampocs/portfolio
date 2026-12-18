@@ -3,7 +3,7 @@ import { View, Text } from 'react-native';
 import { theme } from '../styles/theme';
 import { createStyles } from '../styles/utils';
 import { GenericAllocation } from '../data/types';
-import { formatAllocationPercent, rebalanceAction } from '../data/rebalance';
+import { formatCurrentShare, formatDrift, formatTargetShare, rebalanceAction } from '../data/rebalance';
 
 interface AllocationLegendProps {
   data: GenericAllocation[];
@@ -36,7 +36,7 @@ function LegendRow({ item, color }: { item: GenericAllocation; color: string }) 
       <View style={styles.nameSection}>
         <Text style={styles.name}>{item.name}</Text>
         <Text style={styles.shares}>
-          {formatAllocationPercent(item.currentAllocation)} of {formatAllocationPercent(item.targetAllocation)} target
+          {formatCurrentShare(item.currentAllocation)} of {formatTargetShare(item.targetAllocation)} target
         </Text>
       </View>
       <View style={styles.rightSection}>
@@ -45,7 +45,7 @@ function LegendRow({ item, color }: { item: GenericAllocation; color: string }) 
           <Text style={styles.action}>{rebalanceAction(item.dollarDelta)}</Text>
           <View style={[styles.driftPill, { backgroundColor: driftBackground }]}>
             <Text style={[styles.driftText, { color: driftColor }]}>
-              {isOver ? '+' : '-'}{Math.abs(drift).toFixed(1)}%
+              {formatDrift(drift)}
             </Text>
           </View>
         </View>
