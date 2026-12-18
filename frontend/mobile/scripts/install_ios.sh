@@ -11,6 +11,9 @@ APP_PATH="ios/build/Build/Products/Release-iphoneos/Portfolio.app"
 
 cd "$(dirname "$0")/.."
 
+# CocoaPods crashes with an encoding error under a non-UTF-8 locale, which a launchd job or bare shell can have.
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+
 # Find the phone first, so a missing device fails before a multi-minute build.
 # Xcode 27 lists simulators too and identifies a phone by its UDID (00008160-000C7D343688000A), so keep physical
 # devices and accept both ID formats; states are whole words because "unavailable" contains "available".
@@ -20,6 +23,9 @@ if [ -z "$DEVICE" ]; then
   echo "No available iPhone found. Unlock it, plug it in, and trust this Mac." >&2
   exit 1
 fi
+
+# Install exactly what the lockfile pins, so a new native package (and its config plugin) is never missing.
+npm ci --no-audit --no-fund
 
 npx expo prebuild --platform ios --clean
 

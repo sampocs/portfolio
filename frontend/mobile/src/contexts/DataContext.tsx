@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { Asset } from '../data/types';
 import { apiService } from '../services/api';
 import { mockPositions } from '../data/mockData';
 import { StorageService } from '../services/storage';
+import { performanceCacheManager } from '../services/performanceCache';
 
 export type DataMode = 'live' | 'demo';
 
@@ -27,6 +28,7 @@ interface DataContextType {
   switchToDemo: () => Promise<void>;
   switchToLive: () => Promise<{ success: boolean; needsAuth?: boolean }>;
   setAuthenticated: (authenticated: boolean) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -53,6 +55,9 @@ export function DataProvider({ children }: DataProviderProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
+  // Bumped on sign-out so fetches started before it are ignored when they land
+  const sessionRef = useRef(0);
+
   // Authentication state
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -62,6 +67,7 @@ export function DataProvider({ children }: DataProviderProps) {
   const positions = dataMode === 'live' ? liveData : demoData;
 
   const fetchLiveData = async (isRefresh = false) => {
+    const session = sessionRef.current;
     try {
       setError(null);
       if (isRefresh) {
@@ -71,6 +77,10 @@ export function DataProvider({ children }: DataProviderProps) {
       }
 
       const positionsData = await apiService.getPositions();
+      // A sign-out while this was in flight must not bring the live positions back
+      if (session !== sessionRef.current) {
+        return;
+      }
       setLiveData(positionsData); // Store in live data
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch data';
@@ -190,6 +200,27 @@ export function DataProvider({ children }: DataProviderProps) {
     }
   };
 
+  /**
+   * Signs out of Apple or leaves guest mode. Live data is dropped from memory too, so the
+   * welcome screen is all that's left until someone signs in again.
+   */
+  const signOut = async () => {
+    try {
+      await StorageService.clearSession();
+    } catch (err) {
+      console.error('Error clearing session:', err);
+    }
+    sessionRef.current += 1;
+    performanceCacheManager.clearCache();
+    setLiveData([]);
+    setError(null);
+    setIsLoading(false);
+    setIsRefreshing(false);
+    setIsAuthenticated(false);
+    setDataMode('live');
+    setHasCompletedOnboarding(false);
+  };
+
   const value: DataContextType = {
     positions, // This is the computed property
     isLoading,
@@ -203,6 +234,7 @@ export function DataProvider({ children }: DataProviderProps) {
     switchToDemo,
     switchToLive,
     setAuthenticated: setAuthenticatedAndFetchData,
+    signOut,
   };
 
   return (
