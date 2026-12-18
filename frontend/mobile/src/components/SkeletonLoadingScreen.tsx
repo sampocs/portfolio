@@ -43,9 +43,8 @@ export default function SkeletonLoadingScreen({ title }: SkeletonLoadingScreenPr
 
   return (
     <View style={styles.container}>
-      {/* Allocations hasn't moved to the shared page title yet, so its placeholder keeps the old centred one */}
-      <View style={title === 'Allocations' ? styles.centeredHeader : screenHeaderStyles.header}>
-        <Text style={title === 'Allocations' ? styles.centeredHeaderText : screenHeaderStyles.headerText}>{title}</Text>
+      <View style={screenHeaderStyles.header}>
+        <Text style={screenHeaderStyles.headerText}>{title}</Text>
       </View>
       
       <View style={styles.content}>
@@ -152,16 +151,6 @@ const styles = createStyles({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-  },
-  centeredHeader: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-  },
-  centeredHeaderText: {
-    color: theme.colors.foreground,
-    ...getTextStyle('xxl', 'bold'),
   },
   content: {
     flex: 1,

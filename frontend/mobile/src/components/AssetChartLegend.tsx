@@ -10,12 +10,12 @@ export default function AssetChartLegend() {
         <View style={styles.legendItem}>
           <View style={styles.currentIndicators}>
             <View style={[styles.colorIndicator, { backgroundColor: theme.colors.success }]} />
-            <View style={[styles.colorIndicator, styles.secondIndicator, { backgroundColor: theme.colors.allocationUnderTarget }]} />
+            <View style={[styles.colorIndicator, styles.secondIndicator, { backgroundColor: theme.colors.destructive }]} />
           </View>
           <Text style={styles.labelText}>Current</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.colorIndicator, { backgroundColor: theme.colors.allocationTarget }]} />
+          <View style={[styles.colorIndicator, { backgroundColor: theme.colors.allocationTargetBar }]} />
           <Text style={styles.labelText}>Target</Text>
         </View>
       </View>
@@ -25,28 +25,29 @@ export default function AssetChartLegend() {
 
 const styles = createStyles({
   container: {
-    marginTop: theme.spacing.md,
-    marginBottom: 0,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.xs,
   },
   legendRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: theme.spacing.lg,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
   },
+  // Short bars, like the ones they stand for
   colorIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 14,
+    height: 6,
+    borderRadius: 3,
     marginRight: theme.spacing.xs,
   },
   labelText: {
-    color: theme.colors.foreground,
-    ...getTextStyle('sm', 'medium'),
+    color: theme.colors.muted,
+    fontSize: 12,
+    fontFamily: theme.typography.fontFamily,
   },
   currentIndicators: {
     flexDirection: 'row',
@@ -54,6 +55,6 @@ const styles = createStyles({
     marginRight: theme.spacing.xs,
   },
   secondIndicator: {
-    marginLeft: -2, // Slight overlap for compact display
+    marginLeft: 2,
   },
 });

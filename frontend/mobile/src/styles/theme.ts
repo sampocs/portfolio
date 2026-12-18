@@ -12,6 +12,7 @@ export const colors = {
   allocationTarget: "#61E3FA",
   allocationUnderTarget: "#FF5C6F",
   chip: "#1C1C1E",
+  allocationTargetBar: "#8E8E93", // Neutral, so colour on the Assets bars only marks over or under target
   raised: "#161618",
   hairline: "#2A2A2C",
   tabBar: "rgba(18, 18, 20, 0.96)",
