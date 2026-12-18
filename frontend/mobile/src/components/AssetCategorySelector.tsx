@@ -69,12 +69,12 @@ const styles = createStyles({
   container: {
     flexDirection: 'row',
     marginTop: theme.spacing.xs,
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
   },
   // Selected chips are filled; deselected ones keep only a faint outline
   button: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 5,
     borderWidth: 1,
     borderColor: theme.colors.chip,
     borderRadius: 16,
@@ -86,7 +86,9 @@ const styles = createStyles({
   },
   buttonText: {
     color: theme.colors.muted,
-    ...getTextStyle('sm', 'semibold'),
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
   },
   selectedButtonText: {
     color: theme.colors.foreground,

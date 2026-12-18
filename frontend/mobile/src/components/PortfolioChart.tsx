@@ -62,7 +62,7 @@ export default function PortfolioChart({
         isCached={isCached}
         isPositive={isPositive}
         showGradient={true}
-        height={180}
+        height={196}
       />
       
       <View style={styles.durationSelectorContainer}>
