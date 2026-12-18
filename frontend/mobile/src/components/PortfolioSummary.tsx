@@ -8,15 +8,16 @@ interface PortfolioSummaryProps {
   totalReturn: number;
   totalReturnPercent: number;
   selectedDate?: string;
+  periodLabel: string; // e.g. "past week", "all time"
 }
 
 /**
  * PortfolioSummary - Displays portfolio's total worth and performance metrics
  *
- * Shows the total portfolio value and its all-time return on one line; while the chart is
- * scrubbed, the values are as of the selected date, which shows underneath.
+ * Shows the total portfolio value and its return over the selected chart range; while the chart
+ * is scrubbed, the values run from the start of the range to the selected date.
  */
-export default function PortfolioSummary({ totalValue, totalReturn, totalReturnPercent, selectedDate }: PortfolioSummaryProps) {
+export default function PortfolioSummary({ totalValue, totalReturn, totalReturnPercent, selectedDate, periodLabel }: PortfolioSummaryProps) {
   const isPositiveReturn = totalReturn >= 0;
   const returnColor = isPositiveReturn ? theme.colors.success : theme.colors.destructive;
   const returnAmount = formatCurrency(Math.abs(totalReturn));
@@ -32,7 +33,7 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
         <Text style={[styles.returnText, { color: returnColor }]}>
           {returnAmount} ({returnPercent})
         </Text>
-        <Text style={styles.returnPeriod}>{selectedDate ? ` on ${selectedDate}` : ' all time'}</Text>
+        <Text style={styles.returnPeriod}>{selectedDate ? ` on ${selectedDate}` : ` ${periodLabel}`}</Text>
       </View>
     </View>
   );

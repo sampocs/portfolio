@@ -11,10 +11,20 @@ import AssetList from '../components/AssetList';
 import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
 import { useData } from '../contexts/DataContext';
 import { performanceCacheManager } from '../services/performanceCache';
-import { calculatePortfolioSummary } from '../data/utils';
+import { calculatePortfolioSummary, calculatePeriodReturn, profitAt } from '../data/utils';
 import { Asset, PerformanceData } from '../data/types';
 import { mockPerformanceData } from '../data/mockData';
 import { apiService } from '../services/api';
+
+// How the return line names each chart range
+const PERIOD_LABELS: Record<string, string> = {
+  '1W': 'past week',
+  '1M': 'past month',
+  'YTD': 'this year',
+  '1Y': 'past year',
+  '5Y': 'past 5 years',
+  'ALL': 'all time',
+};
 
 /**
  * Format date from YYYY-MM-DD to readable format
@@ -308,18 +318,28 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   // Calculate portfolio summary from filtered API data
   const portfolioSummary = calculatePortfolioSummary(filteredPositions);
 
-  // Get summary data - use selected data point if available, otherwise use current totals
-  // Total return is cash out over cash in (value + sells - buys), not unrealized gain
-  // over remaining cost basis
-  const summaryData = selectedDataPoint ? {
+  // The return line covers the selected range: from its first point to now, or to the point
+  // being scrubbed. Profit is cash out over cash in (value + sells - buys), so deposits made
+  // during the range don't count as gains. ALL keeps the all-time figures.
+  const rangeStart = selectedGranularity !== 'ALL' && performanceData.length > 0 ? performanceData[0] : null;
+  const currentReturn = calculatePeriodReturn(
+    rangeStart,
+    portfolioSummary.totalReturn,
+    portfolioSummary.totalReturnPercent
+  );
+  const selectedReturn = selectedDataPoint
+    ? calculatePeriodReturn(rangeStart, profitAt(selectedDataPoint), parseFloat(selectedDataPoint.returns))
+    : null;
+
+  const summaryData = selectedDataPoint && selectedReturn ? {
     totalValue: parseFloat(selectedDataPoint.value),
-    totalReturn: parseFloat(selectedDataPoint.value) + parseFloat(selectedDataPoint.sells) - parseFloat(selectedDataPoint.buys),
-    totalReturnPercent: parseFloat(selectedDataPoint.returns),
+    totalReturn: selectedReturn.amount,
+    totalReturnPercent: selectedReturn.percent,
     selectedDate: formatDate(selectedDataPoint.date),
   } : {
     totalValue: portfolioSummary.totalValue,
-    totalReturn: portfolioSummary.totalReturn,
-    totalReturnPercent: portfolioSummary.totalReturnPercent,
+    totalReturn: currentReturn.amount,
+    totalReturnPercent: currentReturn.percent,
     selectedDate: undefined,
   };
 
@@ -364,6 +384,7 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
           totalReturn={summaryData.totalReturn}
           totalReturnPercent={summaryData.totalReturnPercent}
           selectedDate={summaryData.selectedDate}
+          periodLabel={PERIOD_LABELS[selectedGranularity] ?? 'all time'}
         />
         <PortfolioChart
           data={performanceData}
@@ -372,6 +393,7 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
           isCached={isDataCached}
           selectedGranularity={selectedGranularity}
           onGranularityChange={handleGranularityChange}
+          isPositive={currentReturn.amount >= 0}
         />
         <AssetList
           assets={positions}

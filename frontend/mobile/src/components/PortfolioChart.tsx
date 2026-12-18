@@ -13,6 +13,7 @@ interface PortfolioChartProps {
   isCached?: boolean;
   selectedGranularity?: string;
   onGranularityChange?: (granularity: string) => void;
+  isPositive?: boolean; // The range's return; colors the line and the selected range
 }
 
 export default function PortfolioChart({ 
@@ -21,7 +22,8 @@ export default function PortfolioChart({
   isLoading = false,
   isCached = false,
   selectedGranularity = 'ALL',
-  onGranularityChange
+  onGranularityChange,
+  isPositive: isPositiveOverride,
 }: PortfolioChartProps) {
   
   // Transform portfolio performance data for chart
@@ -38,11 +40,12 @@ export default function PortfolioChart({
 
   // Determine if overall portfolio return is positive
   const isPositive = useMemo(() => {
+    if (isPositiveOverride !== undefined) return isPositiveOverride;
     if (chartData.length === 0) return true;
     const first = chartData[0];
     const last = chartData[chartData.length - 1];
     return last.y >= first.y;
-  }, [chartData]);
+  }, [chartData, isPositiveOverride]);
 
   const handleDataPointSelected = (dataPoint: any) => {
     if (onDataPointSelected) {
@@ -59,7 +62,7 @@ export default function PortfolioChart({
         isCached={isCached}
         isPositive={isPositive}
         showGradient={true}
-        height={160}
+        height={180}
       />
       
       <View style={styles.durationSelectorContainer}>
