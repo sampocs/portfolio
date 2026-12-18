@@ -48,3 +48,61 @@ export function downsample<T>(points: T[], threshold: number, getY: (point: T) =
   sampled.push(points[points.length - 1]);
   return sampled;
 }
+
+/** A point on a resampled line: its height, and the index of the original point nearest to it. */
+export interface ResampledPoint {
+  y: number;
+  sourceIndex: number;
+}
+
+/**
+ * Fills a short series out to `count` evenly spaced points along the same monotone cubic curve the chart draws
+ * (Fritsch–Carlson), so a 7-point week looks the same as before but has as many points as a 5-year line. Charts
+ * can then morph from one range to another, which needs the same number of points on both sides.
+ */
+export function upsample(values: number[], count: number): ResampledPoint[] {
+  const n = values.length;
+  if (n < 2 || count <= n) {
+    return values.map((y, index) => ({ y, sourceIndex: index }));
+  }
+
+  // Secant slopes between neighbours, then tangents that keep each segment monotone
+  const secants: number[] = [];
+  for (let i = 0; i < n - 1; i++) secants.push(values[i + 1] - values[i]);
+  const tangents: number[] = new Array(n);
+  tangents[0] = secants[0];
+  tangents[n - 1] = secants[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    tangents[i] = secants[i - 1] * secants[i] <= 0 ? 0 : (secants[i - 1] + secants[i]) / 2;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (secants[i] === 0) {
+      tangents[i] = 0;
+      tangents[i + 1] = 0;
+      continue;
+    }
+    const a = tangents[i] / secants[i];
+    const b = tangents[i + 1] / secants[i];
+    const length = Math.hypot(a, b);
+    if (length > 3) {
+      tangents[i] = (3 * a * secants[i]) / length;
+      tangents[i + 1] = (3 * b * secants[i]) / length;
+    }
+  }
+
+  const resampled: ResampledPoint[] = [];
+  for (let k = 0; k < count; k++) {
+    const position = (k * (n - 1)) / (count - 1);
+    const i = Math.min(Math.floor(position), n - 2);
+    const t = position - i;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const y =
+      (2 * t3 - 3 * t2 + 1) * values[i] +
+      (t3 - 2 * t2 + t) * tangents[i] +
+      (-2 * t3 + 3 * t2) * values[i + 1] +
+      (t3 - t2) * tangents[i + 1];
+    resampled.push({ y, sourceIndex: Math.round(position) });
+  }
+  return resampled;
+}

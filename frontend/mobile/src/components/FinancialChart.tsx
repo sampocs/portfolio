@@ -14,7 +14,7 @@ import { Circle, Group, LinearGradient, Line as SkiaLine, rect, vec } from '@sho
 import * as Haptics from 'expo-haptics';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, formatCurrency } from '../styles/utils';
-import { downsample } from '../utils/downsample';
+import { downsample, upsample } from '../utils/downsample';
 
 export interface ChartDataPoint {
   x: number;
@@ -40,8 +40,15 @@ const DEFAULT_CHART_HEIGHT = 170;
 // The chart runs edge to edge: it cancels the screen's side padding
 const SCREEN_PADDING = theme.spacing.xl;
 
-// About one point per two pixels: enough to keep every visible turn, few enough that the stroke stays crisp
-const MAX_PLOTTED_POINTS = 180;
+// About one point per two pixels: enough to keep every visible turn, few enough that the stroke stays crisp. Every
+// range is plotted with exactly this many points, so switching ranges can morph one line into the next.
+const PLOTTED_POINTS = 180;
+
+// How the line and its fill morph to a new range
+const RANGE_MORPH = { type: 'timing', duration: 380, easing: Easing.out(Easing.cubic) } as const;
+
+// While a new range loads, the old line stays put, dimmed to this
+const LOADING_OPACITY = 0.45;
 
 // The curve passes through every point without overshooting it, so peaks and dips are never exaggerated
 const CURVE = 'monotoneX' as const;
@@ -70,15 +77,18 @@ function FinancialChart({
   const loadingOpacity = useSharedValue(0);
   const overlayOpacity = useSharedValue(0);
 
-  // Plot a downsampled copy, re-indexed so points stay evenly spaced; each keeps its original record
+  // Plot exactly PLOTTED_POINTS evenly spaced points: long ranges are thinned (LTTB), short ones filled in along the
+  // same curve. Each plotted point keeps the original record nearest to it, for scrubbing.
   const plottedData = useMemo(() => {
     if (!data || data.length === 0) return [];
-    const sampled = downsample(data, MAX_PLOTTED_POINTS, (point) => point.y);
-    return sampled.map((item, index) => ({
-      x: index,
-      y: item.y,
-      originalData: item.originalData || item,
-    }));
+    if (data.length >= PLOTTED_POINTS || data.length < 2) {
+      const sampled = downsample(data, PLOTTED_POINTS, (point) => point.y);
+      return sampled.map((item, index) => ({ x: index, y: item.y, originalData: item.originalData || item }));
+    }
+    return upsample(data.map((point) => point.y), PLOTTED_POINTS).map((point, index) => {
+      const source = data[point.sourceIndex];
+      return { x: index, y: point.y, originalData: source.originalData || source };
+    });
   }, [data]);
 
   const { minValue, maxValue } = useMemo(() => {
@@ -101,14 +111,20 @@ function FinancialChart({
 
   const { state: pressState, isActive: pressActive } = useChartPressState(INIT_PRESS_STATE);
 
+  // Several plotted points can share one original (short ranges), so tick and report only when it changes
+  const lastSelectedRef = React.useRef<any>(null);
   const handleIndexChange = useCallback(
     (index: number) => {
       if (index < 0 || index >= plottedData.length) {
+        lastSelectedRef.current = null;
         onDataPointSelected?.(null);
         return;
       }
+      const selected = plottedData[index].originalData;
+      if (selected === lastSelectedRef.current) return;
+      lastSelectedRef.current = selected;
       Haptics.selectionAsync();
-      onDataPointSelected?.(plottedData[index].originalData);
+      onDataPointSelected?.(selected);
     },
     [plottedData, onDataPointSelected]
   );
@@ -122,7 +138,17 @@ function FinancialChart({
     }
   );
 
+  // With a line already on screen, a new range just dims it until the data arrives, then morphs it into place; the
+  // blanking overlay is only for the very first load.
+  const hasLine = plottedData.length > 1;
+  const chartOpacity = useSharedValue(1);
   React.useEffect(() => {
+    chartOpacity.value = withTiming(isLoading && hasLine ? LOADING_OPACITY : 1, { duration: isLoading ? 120 : 200 });
+  }, [isLoading, hasLine]);
+  const chartAnimatedStyle = useAnimatedStyle(() => ({ opacity: chartOpacity.value }));
+
+  React.useEffect(() => {
+    if (isLoading && hasLine) return;
     if (isLoading) {
       const duration = isCached ? 60 : 120;
       const loadDuration = isCached ? 50 : 100;
@@ -139,7 +165,7 @@ function FinancialChart({
       overlayOpacity.value = withTiming(0, { duration: overlayDuration, easing: Easing.out(Easing.quad) });
     }, delay);
     return () => clearTimeout(timer);
-  }, [isLoading, isCached]);
+  }, [isLoading, isCached, hasLine]);
 
   const loadingAnimatedStyle = useAnimatedStyle(() => ({ opacity: loadingOpacity.value }));
   const overlayAnimatedStyle = useAnimatedStyle(() => ({ opacity: overlayOpacity.value }));
@@ -149,7 +175,7 @@ function FinancialChart({
 
   return (
     <View style={styles.container}>
-      {(isLoading || showEmptyState) && (
+      {((isLoading && !hasLine) || showEmptyState) && (
         <Animated.View style={[styles.overlayContainer, loadingAnimatedStyle, { height: CHART_HEIGHT + 50 }]}>
           <View style={[styles.loadingContainer, { height: CHART_HEIGHT }]}>
             {isLoading ? (
@@ -164,7 +190,7 @@ function FinancialChart({
       <View style={styles.chartContainer}>
         <Text style={styles.maxLabel}>{formatLabel(maxValue)}</Text>
 
-        <View style={{ width: chartWidth, height: CHART_HEIGHT }}>
+        <Animated.View style={[{ width: chartWidth, height: CHART_HEIGHT }, chartAnimatedStyle]}>
           {canPlot && (
             <CartesianChart
               data={plottedData}
@@ -177,7 +203,7 @@ function FinancialChart({
                 <>
                   <ReferenceLines bounds={chartBounds} />
                   {showGradient && (
-                    <Area points={points.y} y0={chartBounds.bottom} curveType={CURVE}>
+                    <Area points={points.y} y0={chartBounds.bottom} curveType={CURVE} animate={RANGE_MORPH}>
                       <LinearGradient
                         start={vec(0, chartBounds.top)}
                         end={vec(0, chartBounds.bottom)}
@@ -189,13 +215,13 @@ function FinancialChart({
                   {pressActive ? (
                     <ScrubbedLine points={points.y} bounds={chartBounds} color={lineColor} pressState={pressState} />
                   ) : (
-                    <PlotLine points={points.y} color={lineColor} />
+                    <PlotLine points={points.y} color={lineColor} animate />
                   )}
                 </>
               )}
             </CartesianChart>
           )}
-        </View>
+        </Animated.View>
 
         <Text style={styles.minLabel}>{formatLabel(minValue)}</Text>
 
@@ -206,10 +232,21 @@ function FinancialChart({
   );
 }
 
-function PlotLine({ points, color, opacity = 1 }: { points: PointsArray; color: string; opacity?: number }) {
+function PlotLine({
+  points,
+  color,
+  opacity = 1,
+  animate = false,
+}: {
+  points: PointsArray;
+  color: string;
+  opacity?: number;
+  animate?: boolean;
+}) {
   return (
     <Line
       points={points}
+      animate={animate ? RANGE_MORPH : undefined}
       curveType={CURVE}
       strokeWidth={LINE_WIDTH}
       strokeCap="round"
