@@ -9,7 +9,7 @@ import AssetCategorySelector from '../components/AssetCategorySelector';
 import PortfolioSummary from '../components/PortfolioSummary';
 import PortfolioChart from '../components/PortfolioChart';
 import AssetList from '../components/AssetList';
-import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
+import LaunchScreen from '../components/LaunchScreen';
 import { useData } from '../contexts/DataContext';
 import { performanceCacheManager } from '../services/performanceCache';
 import { calculatePortfolioSummary, calculatePeriodReturn, profitAt } from '../data/utils';
@@ -361,7 +361,7 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   };
 
   if (positionsLoading) {
-    return <SkeletonLoadingScreen title="Portfolio" />;
+    return <LaunchScreen />;
   }
 
   return (

@@ -4,6 +4,7 @@ import { apiService } from '../services/api';
 import { mockPositions } from '../data/mockData';
 import { StorageService } from '../services/storage';
 import { performanceCacheManager } from '../services/performanceCache';
+import { startNewLaunch } from '../utils/launchGate';
 
 export type DataMode = 'live' | 'demo';
 
@@ -161,6 +162,8 @@ export function DataProvider({ children }: DataProviderProps) {
       await StorageService.storeDataMode('live'); // Save preference
       await fetchLiveData();
       await StorageService.setOnboardingCompleted();
+      // Cover the app with the logo until the signed-in chart can draw in, as on launch
+      startNewLaunch();
       setHasCompletedOnboarding(true);
     }
   };

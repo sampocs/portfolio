@@ -11,7 +11,7 @@ import AllocationBars from '../components/AllocationBars';
 import AllocationLegend from '../components/AllocationLegend';
 import AssetAllocationList from '../components/AssetAllocationList';
 import AssetChartLegend from '../components/AssetChartLegend';
-import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
+import LaunchScreen from '../components/LaunchScreen';
 import { useData } from '../contexts/DataContext';
 import {
   aggregateAssetsByMarket,
@@ -107,7 +107,7 @@ export default function AllocationsScreen() {
   };
 
   if (isLoading) {
-    return <SkeletonLoadingScreen title="Allocations" />;
+    return <LaunchScreen />;
   }
 
   return (

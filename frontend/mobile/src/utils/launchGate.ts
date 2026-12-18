@@ -1,61 +1,46 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 /**
- * Lets the launch screen wait for the Portfolio chart's first data, so the app appears with its line instead of an
- * empty chart that fills in a moment later. Portfolio reports once (data or an error); the launch overlay listens.
+ * Coordinates the logo overlay with the Portfolio chart, so the app appears with its line drawing in instead of an
+ * empty chart that fills in a moment later. Portfolio reports when its chart has data (or an error); the overlay
+ * says when it starts fading, so the chart draws its line just then. A sign-in starts a new launch: the overlay comes
+ * back over the app until the new chart is ready.
  */
-let chartReady = false;
+type GateState = { launch: number; chartReady: boolean; launchFading: boolean };
+
+let state: GateState = { launch: 0, chartReady: false, launchFading: false };
 const listeners = new Set<() => void>();
 
-export const markChartReady = (): void => {
-  if (chartReady) return;
-  chartReady = true;
+const update = (next: Partial<GateState>): void => {
+  state = { ...state, ...next };
   listeners.forEach(listener => listener());
-  listeners.clear();
 };
 
-export const useChartReady = (): boolean => {
-  const [ready, setReady] = useState(chartReady);
-  useEffect(() => {
-    if (chartReady) {
-      setReady(true);
-      return;
-    }
-    const listener = () => setReady(true);
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
-  return ready;
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
-/**
- * The same, the other way: the launch overlay says when it starts fading, so the chart can start drawing its line
- * just then, neither hidden under the logo nor after a moment of empty chart.
- */
-let launchFading = false;
-const fadeListeners = new Set<() => void>();
+export const markChartReady = (): void => {
+  if (state.chartReady) return;
+  update({ chartReady: true });
+};
 
 export const markLaunchFading = (): void => {
-  if (launchFading) return;
-  launchFading = true;
-  fadeListeners.forEach(listener => listener());
-  fadeListeners.clear();
+  if (state.launchFading) return;
+  update({ launchFading: true });
 };
 
-export const useLaunchFading = (): boolean => {
-  const [fading, setFading] = useState(launchFading);
-  useEffect(() => {
-    if (launchFading) {
-      setFading(true);
-      return;
-    }
-    const listener = () => setFading(true);
-    fadeListeners.add(listener);
-    return () => {
-      fadeListeners.delete(listener);
-    };
-  }, []);
-  return fading;
+/** Starts a new launch after a sign-in: the overlay covers the app again and the chart waits to draw. */
+export const startNewLaunch = (): void => {
+  update({ launch: state.launch + 1, chartReady: false, launchFading: false });
 };
+
+export const useChartReady = (): boolean => useSyncExternalStore(subscribe, () => state.chartReady);
+
+export const useLaunchFading = (): boolean => useSyncExternalStore(subscribe, () => state.launchFading);
+
+/** Which launch this is: 0 for the app opening, then one more for each sign-in. */
+export const useLaunchNumber = (): number => useSyncExternalStore(subscribe, () => state.launch);

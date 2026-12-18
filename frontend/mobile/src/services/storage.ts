@@ -82,6 +82,7 @@ export class StorageService {
       STORAGE_KEYS.API_KEY,
       STORAGE_KEYS.ONBOARDING_COMPLETED,
       STORAGE_KEYS.DATA_MODE,
+      STORAGE_KEYS.WATCHLIST_CACHE,
     ]);
   }
 
@@ -153,5 +154,20 @@ export class StorageService {
     } catch (error) {
       console.error('Error clearing data mode:', error);
     }
+  }
+
+  /** The last watch list fetched, or null if there isn't one or it can't be read. */
+  static async getCachedWatchlist<T>(): Promise<T[] | null> {
+    const stored = await AsyncStorage.getItem(STORAGE_KEYS.WATCHLIST_CACHE).catch(() => null);
+    if (!stored) return null;
+    try {
+      return JSON.parse(stored) as T[];
+    } catch {
+      return null;
+    }
+  }
+
+  static async storeCachedWatchlist<T>(watchlist: T[]): Promise<void> {
+    await AsyncStorage.setItem(STORAGE_KEYS.WATCHLIST_CACHE, JSON.stringify(watchlist)).catch(() => {});
   }
 }

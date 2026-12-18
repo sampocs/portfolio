@@ -8,7 +8,8 @@ import { DURATIONS } from '../constants';
 import { PortfolioDurationSelector } from '../components/DurationSelector';
 import SortDropdown from '../components/SortDropdown';
 import WatchListRow from '../components/WatchListRow';
-import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
+import PlaceholderRows from '../components/PlaceholderRows';
+import { StorageService } from '../services/storage';
 import { useData } from '../contexts/DataContext';
 import { apiService } from '../services/api';
 import { mockWatchlist } from '../data/mockData';
@@ -82,6 +83,7 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
       }
       const data = await apiService.getWatchlist();
       setWatchlist(data);
+      StorageService.storeCachedWatchlist(data);
     } catch (error) {
       console.error('Error fetching watch list:', error);
     } finally {
@@ -98,7 +100,20 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
       setIsLoading(false);
       return;
     }
-    fetchWatchlist();
+    // Open on the last list fetched, if any, while a fresh one loads in the background
+    let cancelled = false;
+    StorageService.getCachedWatchlist<WatchlistAsset>().then(cached => {
+      if (cancelled || !cached || cached.length === 0) {
+        fetchWatchlist();
+        return;
+      }
+      setWatchlist(cached);
+      setIsLoading(false);
+      fetchWatchlist(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [dataMode]);
 
   const handleRefresh = async () => {
@@ -119,10 +134,6 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
 
   const sortedWatchlist = sortWatchlist(watchlist, selectedSort, selectedDuration);
 
-  if (isLoading) {
-    return <SkeletonLoadingScreen title="Watch List" />;
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={screenHeaderStyles.header}>
@@ -132,7 +143,7 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
         style={styles.scrollContent}
         refreshControl={
           <RefreshControl
-            refreshing={isRefreshing}
+            refreshing={isRefreshing && !isLoading}
             onRefresh={handleRefresh}
             colors={[theme.colors.foreground]}
             tintColor={theme.colors.foreground}
@@ -153,7 +164,9 @@ export default function WatchListScreen({ navigation }: WatchListScreenProps) {
           />
         </View>
 
-        {!isLoading && dataMode === 'live' && watchlist.length === 0 ? (
+        {isLoading ? (
+          <PlaceholderRows count={8} />
+        ) : dataMode === 'live' && watchlist.length === 0 ? (
           <Text style={styles.emptyText}>Failed to load watch list</Text>
         ) : (
           <View style={styles.assetsList}>
