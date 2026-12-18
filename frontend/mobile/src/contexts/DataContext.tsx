@@ -106,6 +106,8 @@ export function DataProvider({ children }: DataProviderProps) {
     setDataMode('demo');
     await StorageService.storeDataMode('demo');
     await StorageService.setOnboardingCompleted();
+    // Guests get the same entry as a sign-in: the logo until the demo chart can draw in
+    startNewLaunch();
     setHasCompletedOnboarding(true);
   };
 

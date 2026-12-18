@@ -118,7 +118,7 @@ const CHART_WAIT_LIMIT_MS = 2500;
 // its tabs, until the Portfolio chart has its first range (capped), so the app appears with its line
 // drawing in rather than an empty chart. The welcome path never waits for the chart. Once faded it
 // unmounts; later loads and refreshes use each screen's own loading state. A sign-in starts a new launch, which
-// remounts the overlay to cover the app until the signed-in chart is ready (capped the same way).
+// remounts the overlay to cover the app until the new chart is ready (capped the same way); so does entering as a guest.
 function LaunchOverlay({ isRelaunch }: { isRelaunch: boolean }) {
   const { isCheckingAuth, isLoading, positions, hasCompletedOnboarding } = useData();
   const chartReady = useChartReady();
