@@ -16,7 +16,7 @@ import { DataProvider, useData } from './src/contexts/DataContext';
 import { theme } from './src/styles/theme';
 import { TIMING } from './src/constants';
 import LaunchScreen from './src/components/LaunchScreen';
-import { useChartReady } from './src/utils/launchGate';
+import { markLaunchFading, useChartReady } from './src/utils/launchGate';
 
 // Keep the native splash up until LaunchScreen has laid out its identical copy of the mark
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -137,6 +137,7 @@ function LaunchOverlay() {
   useEffect(() => {
     if (isLaunching || isFading) return;
     setIsFading(true);
+    markLaunchFading();
     Animated.timing(opacity, {
       toValue: 0,
       duration: TIMING.LAUNCH_FADE_OUT,

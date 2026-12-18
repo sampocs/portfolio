@@ -29,3 +29,33 @@ export const useChartReady = (): boolean => {
   }, []);
   return ready;
 };
+
+/**
+ * The same, the other way: the launch overlay says when it starts fading, so the chart can start drawing its line
+ * just then, neither hidden under the logo nor after a moment of empty chart.
+ */
+let launchFading = false;
+const fadeListeners = new Set<() => void>();
+
+export const markLaunchFading = (): void => {
+  if (launchFading) return;
+  launchFading = true;
+  fadeListeners.forEach(listener => listener());
+  fadeListeners.clear();
+};
+
+export const useLaunchFading = (): boolean => {
+  const [fading, setFading] = useState(launchFading);
+  useEffect(() => {
+    if (launchFading) {
+      setFading(true);
+      return;
+    }
+    const listener = () => setFading(true);
+    fadeListeners.add(listener);
+    return () => {
+      fadeListeners.delete(listener);
+    };
+  }, []);
+  return fading;
+};
