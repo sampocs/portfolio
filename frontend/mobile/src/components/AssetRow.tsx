@@ -108,7 +108,7 @@ export default function AssetRow({ asset, onPress }: AssetRowProps) {
 const styles = createStyles({
   // Full-width rows divided by hairlines, with no card behind them
   container: {
-    paddingVertical: theme.spacing.md,
+    paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -169,7 +169,7 @@ const styles = createStyles({
   returnsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 2,
+    marginTop: 1,
   },
   returnValue: {
     fontSize: 13,
@@ -183,7 +183,7 @@ const styles = createStyles({
   },
   percentPill: {
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingVertical: 1,
     borderRadius: 5,
   },
   percentText: {
