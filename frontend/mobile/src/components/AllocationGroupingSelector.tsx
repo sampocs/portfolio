@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { theme } from '../styles/theme';
-import { createStyles, getTextStyle } from '../styles/utils';
+import { createStyles } from '../styles/utils';
 
 export type AllocationGroupingType = 'markets' | 'segments' | 'assets';
 
@@ -67,26 +67,29 @@ export default function AllocationGroupingSelector({ selectedGrouping, onGroupin
   );
 }
 
+// Same chips as Portfolio's filters: the selected one is filled, the others keep a faint outline
 const styles = createStyles({
   container: {
     flexDirection: 'row',
-    marginBottom: theme.spacing.sm - 4, // Reduced by 4px to offset chart size increase
+    marginTop: theme.spacing.xs,
   },
   button: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
+    paddingHorizontal: 13,
+    paddingVertical: 5,
     borderWidth: 1,
-    borderColor: theme.colors.muted,
-    borderRadius: 20,
+    borderColor: theme.colors.chip,
+    borderRadius: 16,
     backgroundColor: theme.colors.background,
     marginRight: theme.spacing.sm,
   },
   selectedButton: {
-    borderColor: theme.colors.foreground,
+    backgroundColor: theme.colors.chip,
   },
   buttonText: {
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
   },
   selectedButtonText: {
     color: theme.colors.foreground,

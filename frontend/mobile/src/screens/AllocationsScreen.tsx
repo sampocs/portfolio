@@ -1,25 +1,24 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
-import { createStyles, getTextStyle } from '../styles/utils';
+import { screenHeaderStyles } from '../styles/screenHeader';
+import { createStyles, formatCurrency } from '../styles/utils';
 import AllocationGroupingSelector, { AllocationGroupingType } from '../components/AllocationGroupingSelector';
-import AllocationDonutChart from '../components/AllocationDonutChart';
+import AllocationBars from '../components/AllocationBars';
 import AllocationLegend from '../components/AllocationLegend';
 import AssetAllocationList from '../components/AssetAllocationList';
 import AssetChartLegend from '../components/AssetChartLegend';
 import SkeletonLoadingScreen from '../components/SkeletonLoadingScreen';
 import { useData } from '../contexts/DataContext';
-import { GenericAllocation } from '../data/types';
 import { aggregateAssetsByMarket, aggregateAssetsBySegment, marketToGeneric, segmentToGeneric, getMarketColor, getSegmentColor } from '../data/utils';
+import { dollarsToRebalance } from '../data/rebalance';
 import { isClosedPosition } from '../constants';
 
 export default function AllocationsScreen() {
   const [selectedGrouping, setSelectedGrouping] = useState<AllocationGroupingType>('markets');
-  const [selectedGenericItem, setSelectedGenericItem] = useState<GenericAllocation | null>(null);
   const [localRefreshing, setLocalRefreshing] = useState(false);
-  
-  // Use shared data context instead of local state
+
   const { positions, isLoading, refreshData } = useData();
 
   // Hide only zero-target dust: a closed position nobody is targeting anymore
@@ -34,41 +33,27 @@ export default function AllocationsScreen() {
     [positions]
   );
 
-  // Calculate market data from positions
-  const marketData = useMemo(() => {
-    if (openPositions.length === 0) return [];
-    return aggregateAssetsByMarket(openPositions);
-  }, [openPositions]);
+  const marketData = useMemo(() => aggregateAssetsByMarket(openPositions).map(marketToGeneric), [openPositions]);
+  const segmentData = useMemo(() => aggregateAssetsBySegment(openPositions).map(segmentToGeneric), [openPositions]);
+  const totalValue = useMemo(
+    () => openPositions.reduce((total, asset) => total + parseFloat(asset.value), 0),
+    [openPositions]
+  );
 
-  // Calculate segment data from positions
-  const segmentData = useMemo(() => {
-    if (openPositions.length === 0) return [];
-    return aggregateAssetsBySegment(openPositions);
-  }, [openPositions]);
+  const currentData = selectedGrouping === 'segments' ? segmentData : marketData;
+  const getColor = selectedGrouping === 'segments' ? getSegmentColor : getMarketColor;
 
-  // Convert to generic format for the unified components
-  const genericMarketData = useMemo(() => 
-    marketData.map(marketToGeneric), [marketData]);
-  const genericSegmentData = useMemo(() => 
-    segmentData.map(segmentToGeneric), [segmentData]);
+  // The money to move is counted at the level being looked at: rebalancing whole markets moves less than
+  // rebalancing every asset inside them
+  const toMove = useMemo(() => {
+    if (selectedGrouping !== 'assets') {
+      return dollarsToRebalance(currentData.map(item => item.dollarDelta));
+    }
+    return dollarsToRebalance(
+      openPositions.map(asset => parseFloat(asset.value) - (parseFloat(asset.target_allocation) / 100) * totalValue)
+    );
+  }, [selectedGrouping, currentData, openPositions, totalValue]);
 
-  // Handle selection for unified component
-  const handleGenericItemSelect = (item: GenericAllocation | null) => {
-    setSelectedGenericItem(item);
-  };
-
-  // Get current data and color function based on grouping
-  const currentData = selectedGrouping === 'markets' ? genericMarketData : genericSegmentData;
-  const getColor = selectedGrouping === 'markets' ? getMarketColor : getSegmentColor;
-  const title = selectedGrouping === 'markets' ? 'Markets' : 'Segments';
-
-  // Clear selections when changing grouping
-  const handleGroupingChange = (grouping: GroupingType) => {
-    setSelectedGrouping(grouping);
-    setSelectedGenericItem(null);
-  };
-
-  // Handle pull-to-refresh using shared data context
   const handleRefresh = async () => {
     setLocalRefreshing(true);
     try {
@@ -78,18 +63,18 @@ export default function AllocationsScreen() {
     }
   };
 
-  // Loading state
   if (isLoading) {
     return <SkeletonLoadingScreen title="Allocations" />;
   }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Allocations</Text>
+      <View style={screenHeaderStyles.header}>
+        <Text style={screenHeaderStyles.headerText}>Allocations</Text>
       </View>
-      <ScrollView 
+      <ScrollView
         style={styles.scrollContent}
+        contentContainerStyle={styles.scrollInner}
         refreshControl={
           <RefreshControl
             refreshing={localRefreshing}
@@ -100,41 +85,26 @@ export default function AllocationsScreen() {
           />
         }
       >
-        <TouchableOpacity 
-          style={styles.contentTouchable}
-          onPress={() => setSelectedGenericItem(null)}
-          activeOpacity={1}
-        >
-          <AllocationGroupingSelector
-            selectedGrouping={selectedGrouping}
-            onGroupingChange={handleGroupingChange}
-          />
+        <AllocationGroupingSelector selectedGrouping={selectedGrouping} onGroupingChange={setSelectedGrouping} />
 
-          {selectedGrouping === 'markets' || selectedGrouping === 'segments' ? (
-            <>
-              <AllocationDonutChart 
-                data={currentData}
-                selectedItem={selectedGenericItem}
-                onItemSelect={handleGenericItemSelect}
-                getColor={getColor}
-                title={title}
-                groupingType={selectedGrouping}
-              />
-              <AllocationLegend 
-                data={currentData}
-                getColor={getColor}
-                groupingType={selectedGrouping}
-                selectedItem={selectedGenericItem}
-                onItemSelect={handleGenericItemSelect}
-              />
-            </>
-          ) : (
-            <>
-              <AssetChartLegend />
-              <AssetAllocationList assets={openPositions} />
-            </>
-          )}
-        </TouchableOpacity>
+        <Text style={styles.totalLabel}>Total worth</Text>
+        <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
+        <Text style={styles.toMove}>
+          <Text style={styles.toMoveAmount}>${Math.round(toMove).toLocaleString('en-US')}</Text>
+          {' '}to move to be on target
+        </Text>
+
+        {selectedGrouping === 'assets' ? (
+          <>
+            <AssetChartLegend />
+            <AssetAllocationList assets={openPositions} />
+          </>
+        ) : (
+          <>
+            <AllocationBars data={currentData} getColor={getColor} />
+            <AllocationLegend data={currentData} getColor={getColor} />
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -145,31 +115,40 @@ const styles = createStyles({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  header: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-  },
-  headerText: {
-    color: theme.colors.foreground,
-    ...getTextStyle('xxl', 'bold'),
-  },
   scrollContent: {
     flex: 1,
-    paddingHorizontal: theme.spacing.xs,
-    paddingBottom: 20,
   },
-  loadingContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
+  scrollInner: {
+    paddingHorizontal: theme.spacing.xl,
+    paddingBottom: theme.spacing.xl,
   },
-  loadingText: {
+  // Matches Portfolio's total
+  totalLabel: {
     color: theme.colors.muted,
-    ...getTextStyle('md'),
-    marginTop: theme.spacing.md,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    letterSpacing: 0.2,
+    marginTop: theme.spacing.lg,
   },
-  contentTouchable: {
-    flex: 1,
+  totalValue: {
+    color: theme.colors.foreground,
+    fontSize: 40,
+    lineHeight: 46,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    letterSpacing: -1.2,
+    marginTop: 2,
+  },
+  toMove: {
+    color: theme.colors.muted,
+    fontSize: 15,
+    fontFamily: theme.typography.fontFamily,
+    marginTop: theme.spacing.xs,
+  },
+  toMoveAmount: {
+    color: theme.colors.foreground,
+    fontWeight: theme.typography.weights.semibold,
+    fontVariant: ['tabular-nums'],
   },
 });

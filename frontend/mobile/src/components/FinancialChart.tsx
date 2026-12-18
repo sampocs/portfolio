@@ -6,6 +6,7 @@ import Animated, {
   useAnimatedReaction,
   useDerivedValue,
   withTiming,
+  withDelay,
   runOnJS,
   Easing,
 } from 'react-native-reanimated';
@@ -15,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, formatCurrency } from '../styles/utils';
 import { downsample, upsample } from '../utils/downsample';
+import { TIMING } from '../constants';
 
 export interface ChartDataPoint {
   x: number;
@@ -50,6 +52,11 @@ const RANGE_MORPH = { type: 'timing', duration: 380, easing: Easing.out(Easing.c
 // While a new range loads, the old line stays put, dimmed to this
 const LOADING_OPACITY = 0.45;
 
+// How long the first line takes to draw in, and how long it waits first: as long as the launch logo takes to fade,
+// so the whole sweep shows instead of happening under the logo (or under a screen still sliding in)
+const REVEAL_DURATION = 650;
+const REVEAL_DELAY = TIMING.LAUNCH_FADE_OUT;
+
 // The curve passes through every point without overshooting it, so peaks and dips are never exaggerated
 const CURVE = 'monotoneX' as const;
 
@@ -66,7 +73,7 @@ function FinancialChart({
   data,
   onDataPointSelected,
   isLoading = false,
-  isCached = false,
+  isCached: _isCached = false, // Kept for callers; loading no longer depends on it
   isPositive,
   formatLabel = formatCurrency,
   showGradient = true,
@@ -74,8 +81,6 @@ function FinancialChart({
 }: FinancialChartProps) {
   const chartWidth = Dimensions.get('window').width;
 
-  const loadingOpacity = useSharedValue(0);
-  const overlayOpacity = useSharedValue(0);
 
   // Plot exactly PLOTTED_POINTS evenly spaced points: long ranges are thinned (LTTB), short ones filled in along the
   // same curve. Each plotted point keeps the original record nearest to it, for scrubbing.
@@ -138,57 +143,51 @@ function FinancialChart({
     }
   );
 
-  // With a line already on screen, a new range just dims it until the data arrives, then morphs it into place; the
-  // blanking overlay is only for the very first load.
-  const hasLine = plottedData.length > 1;
+  // While a new range loads, the line on screen dims until the data arrives, then morphs into place
+  const canPlot = plottedData.length > 1;
   const chartOpacity = useSharedValue(1);
   React.useEffect(() => {
-    chartOpacity.value = withTiming(isLoading && hasLine ? LOADING_OPACITY : 1, { duration: isLoading ? 120 : 200 });
-  }, [isLoading, hasLine]);
+    chartOpacity.value = withTiming(isLoading && canPlot ? LOADING_OPACITY : 1, { duration: isLoading ? 120 : 200 });
+  }, [isLoading, canPlot]);
   const chartAnimatedStyle = useAnimatedStyle(() => ({ opacity: chartOpacity.value }));
 
+  // The first time a line appears it draws in from the left, with its labels fading in alongside, instead of popping
+  // in. Morphing between ranges only starts after that: the first path is measured before the chart has its size,
+  // and morphing from it is what made the line seem to arrive after the chart.
+  const reveal = useSharedValue(0);
+  const [hasRevealed, setHasRevealed] = React.useState(false);
   React.useEffect(() => {
-    if (isLoading && hasLine) return;
-    if (isLoading) {
-      const duration = isCached ? 60 : 120;
-      const loadDuration = isCached ? 50 : 100;
-      overlayOpacity.value = withTiming(0.95, { duration, easing: Easing.out(Easing.quad) });
-      loadingOpacity.value = withTiming(1, { duration: loadDuration, easing: Easing.out(Easing.quad) });
+    if (!canPlot) {
+      reveal.value = 0;
+      setHasRevealed(false);
       return;
     }
-
-    const fadeDuration = isCached ? 50 : 100;
-    const overlayDuration = isCached ? 75 : 150;
-    const delay = isCached ? 10 : 20;
-    loadingOpacity.value = withTiming(0, { duration: fadeDuration, easing: Easing.in(Easing.quad) });
-    const timer = setTimeout(() => {
-      overlayOpacity.value = withTiming(0, { duration: overlayDuration, easing: Easing.out(Easing.quad) });
-    }, delay);
-    return () => clearTimeout(timer);
-  }, [isLoading, isCached, hasLine]);
-
-  const loadingAnimatedStyle = useAnimatedStyle(() => ({ opacity: loadingOpacity.value }));
-  const overlayAnimatedStyle = useAnimatedStyle(() => ({ opacity: overlayOpacity.value }));
+    if (hasRevealed) return;
+    reveal.value = withDelay(
+      REVEAL_DELAY,
+      withTiming(1, { duration: REVEAL_DURATION, easing: Easing.out(Easing.cubic) }, finished => {
+        if (finished) runOnJS(setHasRevealed)(true);
+      })
+    );
+  }, [canPlot]);
+  const revealClip = useDerivedValue(() => rect(0, 0, reveal.value * chartWidth, CHART_HEIGHT));
+  const labelsAnimatedStyle = useAnimatedStyle(() => ({ opacity: reveal.value }));
 
   const showEmptyState = !isLoading && (!data || data.length === 0);
-  const canPlot = plottedData.length > 1;
+  const morph = hasRevealed ? RANGE_MORPH : undefined;
 
   return (
     <View style={styles.container}>
-      {((isLoading && !hasLine) || showEmptyState) && (
-        <Animated.View style={[styles.overlayContainer, loadingAnimatedStyle, { height: CHART_HEIGHT + 50 }]}>
-          <View style={[styles.loadingContainer, { height: CHART_HEIGHT }]}>
-            {isLoading ? (
-              <View style={{ width: chartWidth, height: CHART_HEIGHT, backgroundColor: theme.colors.background }} />
-            ) : (
-              <Text style={[{ color: theme.colors.muted }, getTextStyle('md')]}>No data available</Text>
-            )}
-          </View>
-        </Animated.View>
+      {showEmptyState && (
+        <View style={[styles.emptyState, { height: CHART_HEIGHT }]}>
+          <Text style={[{ color: theme.colors.muted }, getTextStyle('md')]}>No data available</Text>
+        </View>
       )}
 
       <View style={styles.chartContainer}>
-        <Text style={styles.maxLabel}>{formatLabel(maxValue)}</Text>
+        {canPlot && (
+          <Animated.Text style={[styles.maxLabel, labelsAnimatedStyle]}>{formatLabel(maxValue)}</Animated.Text>
+        )}
 
         <Animated.View style={[{ width: chartWidth, height: CHART_HEIGHT }, chartAnimatedStyle]}>
           {canPlot && (
@@ -202,31 +201,32 @@ function FinancialChart({
               {({ points, chartBounds }) => (
                 <>
                   <ReferenceLines bounds={chartBounds} />
-                  {showGradient && (
-                    <Area points={points.y} y0={chartBounds.bottom} curveType={CURVE} animate={RANGE_MORPH}>
-                      <LinearGradient
-                        start={vec(0, chartBounds.top)}
-                        end={vec(0, chartBounds.bottom)}
-                        colors={GRADIENT_ALPHAS.map(alpha => lineColor + alpha)}
-                        positions={GRADIENT_POSITIONS}
-                      />
-                    </Area>
-                  )}
-                  {pressActive ? (
-                    <ScrubbedLine points={points.y} bounds={chartBounds} color={lineColor} pressState={pressState} />
-                  ) : (
-                    <PlotLine points={points.y} color={lineColor} animate />
-                  )}
+                  <Group clip={revealClip}>
+                    {showGradient && (
+                      <Area points={points.y} y0={chartBounds.bottom} curveType={CURVE} animate={morph}>
+                        <LinearGradient
+                          start={vec(0, chartBounds.top)}
+                          end={vec(0, chartBounds.bottom)}
+                          colors={GRADIENT_ALPHAS.map(alpha => lineColor + alpha)}
+                          positions={GRADIENT_POSITIONS}
+                        />
+                      </Area>
+                    )}
+                    {pressActive ? (
+                      <ScrubbedLine points={points.y} bounds={chartBounds} color={lineColor} pressState={pressState} />
+                    ) : (
+                      <PlotLine points={points.y} color={lineColor} animate={morph} />
+                    )}
+                  </Group>
                 </>
               )}
             </CartesianChart>
           )}
         </Animated.View>
 
-        <Text style={styles.minLabel}>{formatLabel(minValue)}</Text>
-
-        {/* Hides the chart while a new duration loads */}
-        <Animated.View pointerEvents="none" style={[styles.transitionOverlay, overlayAnimatedStyle]} />
+        {canPlot && (
+          <Animated.Text style={[styles.minLabel, labelsAnimatedStyle]}>{formatLabel(minValue)}</Animated.Text>
+        )}
       </View>
     </View>
   );
@@ -236,17 +236,17 @@ function PlotLine({
   points,
   color,
   opacity = 1,
-  animate = false,
+  animate,
 }: {
   points: PointsArray;
   color: string;
   opacity?: number;
-  animate?: boolean;
+  animate?: typeof RANGE_MORPH;
 }) {
   return (
     <Line
       points={points}
-      animate={animate ? RANGE_MORPH : undefined}
+      animate={animate}
       curveType={CURVE}
       strokeWidth={LINE_WIDTH}
       strokeCap="round"
@@ -335,27 +335,14 @@ const styles = createStyles({
     fontVariant: ['tabular-nums'],
     zIndex: 1,
   },
-  loadingContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-  },
-  overlayContainer: {
+  emptyState: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     zIndex: 10,
-    backgroundColor: theme.colors.background,
-  },
-  transitionOverlay: {
-    position: 'absolute',
-    top: -15,
-    left: 0,
-    right: 0,
-    bottom: -15,
-    backgroundColor: theme.colors.background,
-    zIndex: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 
