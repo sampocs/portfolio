@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActionSheetIOS } from 'react-native';
+import { CircleUserRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
@@ -61,7 +62,7 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   const [isSyncing, setIsSyncing] = useState(false);
 
   // Use shared positions data from context
-  const { positions, isLoading: positionsLoading, isRefreshing: positionsRefreshing, refreshData, dataMode, switchToDemo, switchToLive, setAuthenticated, isAuthenticated } = useData();
+  const { positions, isLoading: positionsLoading, isRefreshing: positionsRefreshing, refreshData, dataMode, switchToDemo, switchToLive, setAuthenticated, isAuthenticated, signOut } = useData();
 
   // Local state for performance data and chart-specific loading
   const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
@@ -178,6 +179,23 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   const handleWelcomeDemoMode = () => {
     setShowWelcomeScreen(false);
     // Already in demo mode, so just stay there
+  };
+
+  // Signing out and leaving guest mode both go back to the welcome screen
+  const handleAccountPress = () => {
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: isAuthenticated ? 'Signed in with Apple' : 'Browsing as a guest',
+        options: ['Cancel', isAuthenticated ? 'Sign Out' : 'Sign In'],
+        destructiveButtonIndex: isAuthenticated ? 1 : undefined,
+        cancelButtonIndex: 0,
+      },
+      (buttonIndex) => {
+        if (buttonIndex === 1) {
+          signOut();
+        }
+      }
+    );
   };
 
   const handleAssetPress = (asset: Asset) => {
@@ -390,14 +408,23 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <TouchableOpacity
-        style={styles.header}
-        activeOpacity={UI.TOUCHABLE_OPACITY_ACTIVE}
-        onPressIn={handleHeaderPressIn}
-        onPressOut={handleHeaderPressOut}
-      >
-        <Text style={styles.headerText}>Portfolio</Text>
-      </TouchableOpacity>
+      <View style={styles.header}>
+        <TouchableOpacity
+          activeOpacity={UI.TOUCHABLE_OPACITY_ACTIVE}
+          onPressIn={handleHeaderPressIn}
+          onPressOut={handleHeaderPressOut}
+        >
+          <Text style={styles.headerText}>Portfolio</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.accountButton}
+          onPress={handleAccountPress}
+          accessibilityLabel="Account"
+          hitSlop={8}
+        >
+          <CircleUserRound size={26} color={theme.colors.muted} />
+        </TouchableOpacity>
+      </View>
       <ScrollView 
         style={styles.scrollContent}
         refreshControl={
@@ -461,6 +488,13 @@ const styles = createStyles({
   headerText: {
     color: theme.colors.foreground,
     ...getTextStyle('xxl', 'bold'),
+  },
+  accountButton: {
+    position: 'absolute',
+    right: theme.spacing.xl,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   scrollContent: {
     flex: 1,

@@ -75,6 +75,17 @@ export class StorageService {
   }
 
   /**
+   * Forgets the session, onboarding and data mode, so the next screen is the welcome screen
+   */
+  static async clearSession(): Promise<void> {
+    await AsyncStorage.multiRemove([
+      STORAGE_KEYS.API_KEY,
+      STORAGE_KEYS.ONBOARDING_COMPLETED,
+      STORAGE_KEYS.DATA_MODE,
+    ]);
+  }
+
+  /**
    * Mark onboarding as completed
    */
   static async setOnboardingCompleted(): Promise<void> {
