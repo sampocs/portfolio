@@ -44,7 +44,10 @@ export const DATA = {
 
 // Storage Keys
 export const STORAGE_KEYS = {
-  API_KEY: 'PORTFOLIO_API_KEY',
+  // The Sign in with Apple session key, sent as the API's bearer token
+  API_KEY: 'PORTFOLIO_SESSION_KEY',
+  // Where the pasted access code used to live; cleared on launch so the app never sends it
+  LEGACY_ACCESS_CODE: 'PORTFOLIO_API_KEY',
   ONBOARDING_COMPLETED: 'PORTFOLIO_ONBOARDING_COMPLETED',
   DATA_MODE: 'PORTFOLIO_DATA_MODE',
 } as const;

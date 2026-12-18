@@ -32,7 +32,7 @@ class _StubJwksClient:
 def private_key(monkeypatch) -> rsa.RSAPrivateKey:
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     monkeypatch.setattr(apple_auth, "_jwks_client", _StubJwksClient(key.public_key()))
-    monkeypatch.setattr(config, "apple_allowed_subs", set())
+    monkeypatch.setattr(config, "apple_allowed_subs", {OWNER_SUB})
     return key
 
 
@@ -99,17 +99,20 @@ def test_apple_sign_in_rejects_a_token_signed_by_another_key(client, private_key
     assert _sign_in(client, _identity_token(forger)).status_code == 401
 
 
-def test_allowlist_refuses_other_apple_accounts_and_their_sessions(
+def test_other_apple_accounts_are_refused(client, private_key):
+    response = _sign_in(client, _identity_token(private_key, sub="999.stranger"))
+
+    assert response.status_code == 401
+
+
+def test_removing_an_account_from_the_allowlist_ends_its_sessions(
     client, private_key, monkeypatch
 ):
-    stranger_key = _sign_in(client, _identity_token(private_key, sub="999.stranger")).json()[
-        "session_key"
-    ]
-    monkeypatch.setattr(config, "apple_allowed_subs", {OWNER_SUB})
+    session_key = _sign_in(client, _identity_token(private_key)).json()["session_key"]
+    monkeypatch.setattr(config, "apple_allowed_subs", set())
 
-    assert _sign_in(client, _identity_token(private_key, sub="999.stranger")).status_code == 401
-    assert _authenticate(client, stranger_key).status_code == 401
-    assert _sign_in(client, _identity_token(private_key)).status_code == 200
+    assert _authenticate(client, session_key).status_code == 401
+    assert _sign_in(client, _identity_token(private_key)).status_code == 401
 
 
 @pytest.mark.parametrize(

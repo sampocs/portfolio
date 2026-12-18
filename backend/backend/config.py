@@ -181,9 +181,9 @@ class Config(BaseSettings):
     fastapi_secret: str = Field(alias="FASTAPI_SECRET")
 
     # Sign in with Apple, for the phone app. FASTAPI_SECRET stays valid for the Google Sheet
-    # and the desktop app. Only tokens minted for this bundle id are accepted, so only builds
-    # signed by our team can sign in; APPLE_ALLOWED_SUBS (comma-separated Apple user ids)
-    # narrows that to specific Apple accounts when set
+    # and the desktop app. Only tokens minted for this bundle id, for an Apple account listed in
+    # APPLE_ALLOWED_SUBS (comma-separated Apple user ids), are accepted; with none listed, no
+    # Apple account can sign in
     apple_bundle_id: str = Field(
         alias="APPLE_BUNDLE_ID", default="com.sampochyly.portfolio"
     )

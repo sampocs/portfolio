@@ -136,6 +136,7 @@ export function DataProvider({ children }: DataProviderProps) {
   // Check authentication, onboarding status, and data mode preference on app start
   useEffect(() => {
     const checkAppStatus = async () => {
+      await StorageService.clearLegacyAccessCode();
       const hasValidAuth = await StorageService.isAuthenticated();
       const completedOnboarding = await StorageService.hasCompletedOnboarding();
       const storedDataMode = await StorageService.getDataMode();

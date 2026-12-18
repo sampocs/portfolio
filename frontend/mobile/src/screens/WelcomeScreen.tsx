@@ -11,7 +11,7 @@ import { StorageService } from '../services/storage';
  * WelcomeScreen - Initial onboarding screen for new users
  *
  * Allows users to either sign in with Apple for live data
- * or proceed to demo mode for exploration without authentication.
+ * or continue as a guest, which shows demo data.
  */
 
 // expo-apple-authentication rejects with this code when the user dismisses the Apple sheet
@@ -97,7 +97,7 @@ export default function WelcomeScreen({ onAuthenticationSuccess, onDemoMode }: W
             onPress={onDemoMode}
             disabled={isLoading}
           >
-            <Text style={styles.secondaryButtonText}>Try Demo Mode</Text>
+            <Text style={styles.secondaryButtonText}>Continue as Guest</Text>
           </TouchableOpacity>
         </View>
       </View>

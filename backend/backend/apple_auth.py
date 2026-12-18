@@ -71,9 +71,7 @@ def verify_apple_token(identity_token: str) -> AppleIdentity:
 
 
 def is_allowed_sub(sub: str) -> bool:
-    """Any Apple account signed in through our app, unless APPLE_ALLOWED_SUBS narrows it"""
-    if not config.apple_allowed_subs:
-        return True
+    """Only the Apple accounts in APPLE_ALLOWED_SUBS; with none set, nobody can sign in"""
     return sub in config.apple_allowed_subs
 
 
