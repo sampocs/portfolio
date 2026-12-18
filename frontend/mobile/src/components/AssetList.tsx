@@ -147,7 +147,7 @@ export default function AssetList({ assets, selectedCategories, onAssetPress }: 
 
 const styles = createStyles({
   container: {
-    marginTop: theme.spacing.xxl,
+    marginTop: theme.spacing.lg,
     // Clears the tab bar so the last row isn't hidden under it
     paddingBottom: theme.spacing.xl,
   },

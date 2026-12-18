@@ -425,7 +425,7 @@ const styles = createStyles({
   },
   header: {
     paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
     backgroundColor: theme.colors.background,
     flexDirection: 'row',
     alignItems: 'center',

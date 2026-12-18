@@ -113,7 +113,7 @@ const styles = createStyles({
   },
   button: {
     width: 50,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 6,
     borderRadius: 10,
     backgroundColor: theme.colors.background,
     alignItems: 'center',
