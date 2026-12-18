@@ -32,9 +32,11 @@ interface SortDropdownProps<T extends string> {
   selectedSort: T;
   onSortChange: (sort: T) => void;
   options: { value: T; label: string }[];
+  // 'plain' drops the outline, for a trigger that sits beside a section heading
+  variant?: 'outlined' | 'plain';
 }
 
-export default function SortDropdown<T extends string>({ selectedSort, onSortChange, options }: SortDropdownProps<T>) {
+export default function SortDropdown<T extends string>({ selectedSort, onSortChange, options, variant = 'outlined' }: SortDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
 
   // The options render in a Modal (a separate native window), so the trigger's window
@@ -67,10 +69,11 @@ export default function SortDropdown<T extends string>({ selectedSort, onSortCha
   return (
     <View style={styles.container} ref={triggerRef}>
       <TouchableOpacity
-        style={styles.trigger}
+        style={[styles.trigger, variant === 'plain' && styles.plainTrigger]}
         onPress={openDropdown}
+        hitSlop={variant === 'plain' ? 8 : undefined}
       >
-        <Text style={styles.triggerText} numberOfLines={1}>
+        <Text style={[styles.triggerText, variant === 'plain' && styles.plainTriggerText]} numberOfLines={1}>
           {selectedOption?.label || 'Sort'}
         </Text>
         <Text style={styles.arrow}>▼</Text>
@@ -136,6 +139,15 @@ const styles = createStyles({
     fontWeight: theme.typography.weights.normal,
     fontFamily: theme.typography.fontFamily,
     textAlign: 'right',
+  },
+  plainTrigger: {
+    borderWidth: 0,
+    paddingHorizontal: 0,
+  },
+  plainTriggerText: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
   },
   arrow: {
     color: theme.colors.muted,

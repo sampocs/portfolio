@@ -59,12 +59,14 @@ export default function PortfolioChart({
         isCached={isCached}
         isPositive={isPositive}
         showGradient={true}
+        height={210}
       />
       
       <View style={styles.durationSelectorContainer}>
         <PortfolioDurationSelector
           selectedDuration={selectedGranularity as any}
           onDurationChange={onGranularityChange as any}
+          isPositive={isPositive}
         />
       </View>
     </>
@@ -73,6 +75,7 @@ export default function PortfolioChart({
 
 const styles = createStyles({
   durationSelectorContainer: {
+    marginTop: theme.spacing.md,
     zIndex: 999,
     elevation: 999,
   },

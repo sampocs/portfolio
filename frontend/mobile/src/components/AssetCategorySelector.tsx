@@ -68,23 +68,25 @@ export default function AssetCategorySelector({ selectedCategories, onCategoryTo
 const styles = createStyles({
   container: {
     flexDirection: 'row',
+    marginTop: theme.spacing.md,
     marginBottom: theme.spacing.xl,
   },
+  // Selected chips are filled; deselected ones keep only a faint outline
   button: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderWidth: 1,
-    borderColor: theme.colors.muted,
-    borderRadius: 20,
+    borderColor: theme.colors.chip,
+    borderRadius: 16,
     backgroundColor: theme.colors.background,
     marginRight: theme.spacing.sm,
   },
   selectedButton: {
-    borderColor: theme.colors.foreground,
+    backgroundColor: theme.colors.chip,
   },
   buttonText: {
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
+    ...getTextStyle('sm', 'semibold'),
   },
   selectedButtonText: {
     color: theme.colors.foreground,

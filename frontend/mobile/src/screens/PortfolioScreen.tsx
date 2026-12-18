@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActionSheetIOS } from 'react-native';
-import { CircleUserRound } from 'lucide-react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, ScrollView, RefreshControl, TouchableOpacity, ActionSheetIOS, Animated, Easing } from 'react-native';
+import { RefreshCcw, UserRound } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
@@ -331,14 +331,17 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.headerText}>Portfolio</Text>
-        <TouchableOpacity
-          style={styles.accountButton}
-          onPress={handleAccountPress}
-          accessibilityLabel="Account"
-          hitSlop={8}
-        >
-          <CircleUserRound size={26} color={theme.colors.muted} />
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <SyncButton isSyncing={isSyncing} onPress={handleSyncPress} />
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={handleAccountPress}
+            accessibilityLabel="Account"
+            hitSlop={4}
+          >
+            <UserRound size={20} color={theme.colors.foreground} />
+          </TouchableOpacity>
+        </View>
       </View>
       <ScrollView 
         style={styles.scrollContent}
@@ -361,8 +364,6 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
           totalReturn={summaryData.totalReturn}
           totalReturnPercent={summaryData.totalReturnPercent}
           selectedDate={summaryData.selectedDate}
-          onSyncPress={handleSyncPress}
-          isSyncing={isSyncing}
         />
         <PortfolioChart
           data={performanceData}
@@ -382,6 +383,41 @@ export default function PortfolioScreen({ navigation }: PortfolioScreenProps) {
   );
 }
 
+/**
+ * Round header button that syncs trades; its icon spins while a sync runs.
+ */
+function SyncButton({ isSyncing, onPress }: { isSyncing: boolean; onPress: () => void }) {
+  const spin = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!isSyncing) {
+      spin.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.timing(spin, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [isSyncing, spin]);
+
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
+  return (
+    <TouchableOpacity
+      style={[styles.headerButton, isSyncing && styles.headerButtonBusy]}
+      onPress={onPress}
+      disabled={isSyncing}
+      accessibilityLabel="Sync trades"
+      hitSlop={4}
+    >
+      <Animated.View style={{ transform: [{ rotate }] }}>
+        <RefreshCcw size={20} color={theme.colors.foreground} />
+      </Animated.View>
+    </TouchableOpacity>
+  );
+}
+
 const styles = createStyles({
   container: {
     flex: 1,
@@ -389,20 +425,33 @@ const styles = createStyles({
   },
   header: {
     paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     backgroundColor: theme.colors.background,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   headerText: {
     color: theme.colors.foreground,
-    ...getTextStyle('xxl', 'bold'),
+    fontSize: 28,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    letterSpacing: -0.4,
   },
-  accountButton: {
-    position: 'absolute',
-    right: theme.spacing.xl,
-    top: 0,
-    bottom: 0,
+  headerButtons: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  headerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.raised,
+    alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerButtonBusy: {
+    opacity: 0.6,
   },
   scrollContent: {
     flex: 1,

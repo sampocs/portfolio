@@ -299,6 +299,7 @@ export default function AssetDetailScreen({ route, navigation }: AssetDetailScre
           <AssetDurationSelector
             selectedDuration={selectedDuration}
             onDurationChange={handleDurationChangeWithReset}
+            isPositive={assetData.priceChange.isPositive}
           />
         </View>
         

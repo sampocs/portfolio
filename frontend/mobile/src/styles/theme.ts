@@ -11,6 +11,10 @@ export const colors = {
   successBackground: "#00351D",
   allocationTarget: "#61E3FA",
   allocationUnderTarget: "#FF5C6F",
+  chip: "#1C1C1E",
+  raised: "#161618",
+  hairline: "#2A2A2C",
+  tabBar: "rgba(18, 18, 20, 0.96)",
 };
 
 export const typography = {
