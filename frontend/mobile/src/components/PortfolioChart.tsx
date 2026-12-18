@@ -59,7 +59,7 @@ export default function PortfolioChart({
         isCached={isCached}
         isPositive={isPositive}
         showGradient={true}
-        height={210}
+        height={160}
       />
       
       <View style={styles.durationSelectorContainer}>
@@ -75,7 +75,7 @@ export default function PortfolioChart({
 
 const styles = createStyles({
   durationSelectorContainer: {
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.xs,
     zIndex: 999,
     elevation: 999,
   },

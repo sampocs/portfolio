@@ -40,7 +40,7 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
 
 const styles = createStyles({
   container: {
-    marginBottom: theme.spacing.xl,
+    marginBottom: theme.spacing.lg,
   },
   label: {
     color: theme.colors.muted,
@@ -51,11 +51,11 @@ const styles = createStyles({
   },
   totalValue: {
     color: theme.colors.foreground,
-    fontSize: 46,
-    lineHeight: 52,
+    fontSize: 40,
+    lineHeight: 46,
     fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-    letterSpacing: -1.4,
+    letterSpacing: -1.2,
     fontVariant: ['tabular-nums'],
     marginTop: 2,
   },

@@ -68,8 +68,8 @@ export default function AssetCategorySelector({ selectedCategories, onCategoryTo
 const styles = createStyles({
   container: {
     flexDirection: 'row',
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.xl,
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.lg,
   },
   // Selected chips are filled; deselected ones keep only a faint outline
   button: {
