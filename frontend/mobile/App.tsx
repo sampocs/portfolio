@@ -16,7 +16,7 @@ import { DataProvider, useData } from './src/contexts/DataContext';
 import { theme } from './src/styles/theme';
 import { TIMING } from './src/constants';
 import LaunchScreen from './src/components/LaunchScreen';
-import { markLaunchFading, useChartReady } from './src/utils/launchGate';
+import { markLaunchFading, useChartReady, useLaunchNumber } from './src/utils/launchGate';
 
 // Keep the native splash up until LaunchScreen has laid out its identical copy of the mark
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -117,8 +117,9 @@ const CHART_WAIT_LIMIT_MS = 2500;
 // authenticated live session loads its first positions (success or error), and, when the app opens on
 // its tabs, until the Portfolio chart has its first range (capped), so the app appears with its line
 // drawing in rather than an empty chart. The welcome path never waits for the chart. Once faded it
-// unmounts for good; later loads and refreshes use each screen's own loading state.
-function LaunchOverlay() {
+// unmounts; later loads and refreshes use each screen's own loading state. A sign-in starts a new launch, which
+// remounts the overlay to cover the app until the new chart is ready (capped the same way); so does entering as a guest.
+function LaunchOverlay({ isRelaunch }: { isRelaunch: boolean }) {
   const { isCheckingAuth, isLoading, positions, hasCompletedOnboarding } = useData();
   const chartReady = useChartReady();
   const [chartWaitOver, setChartWaitOver] = useState(false);
@@ -126,7 +127,7 @@ function LaunchOverlay() {
     const timer = setTimeout(() => setChartWaitOver(true), CHART_WAIT_LIMIT_MS);
     return () => clearTimeout(timer);
   }, []);
-  const waitingForChart = hasCompletedOnboarding && !chartReady && !chartWaitOver;
+  const waitingForChart = (isRelaunch || hasCompletedOnboarding) && !chartReady && !chartWaitOver;
   const isLaunching = isCheckingAuth || (isLoading && positions.length === 0) || waitingForChart;
 
   const [isDismissed, setIsDismissed] = useState(false);
@@ -154,6 +155,11 @@ function LaunchOverlay() {
   );
 }
 
+function LaunchOverlayHost() {
+  const launch = useLaunchNumber();
+  return <LaunchOverlay key={launch} isRelaunch={launch > 0} />;
+}
+
 export default function App() {
   return (
     <View style={styles.rootContainer}>
@@ -162,7 +168,7 @@ export default function App() {
           <AppContent />
           <StatusBar style="light" />
         </NavigationContainer>
-        <LaunchOverlay />
+        <LaunchOverlayHost />
       </DataProvider>
     </View>
   );

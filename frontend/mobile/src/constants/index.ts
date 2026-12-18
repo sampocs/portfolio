@@ -49,6 +49,8 @@ export const STORAGE_KEYS = {
   LEGACY_ACCESS_CODE: 'PORTFOLIO_API_KEY',
   ONBOARDING_COMPLETED: 'PORTFOLIO_ONBOARDING_COMPLETED',
   DATA_MODE: 'PORTFOLIO_DATA_MODE',
+  // The last watch list fetched, so the tab opens on it while a fresh one loads
+  WATCHLIST_CACHE: 'PORTFOLIO_WATCHLIST_CACHE',
 } as const;
 
 // API Configuration
