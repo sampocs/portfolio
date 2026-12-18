@@ -27,19 +27,6 @@ export default function PortfolioSummary({ totalValue, totalReturn, totalReturnP
     <View style={styles.container}>
       <Text style={styles.label}>Total worth</Text>
       <Text style={styles.totalValue}>{formatCurrency(totalValue)}</Text>
-      {/* TEMP font comparison, not for merge */}
-      {([
-        ['SF, proportional digits', {}],
-        ['SF Rounded, tabular', { fontFamily: 'ui-rounded' }],
-        ['SF Rounded, proportional', { fontFamily: 'ui-rounded', fontVariant: [] }],
-        ['SF, proportional, bold', { fontVariant: [], fontWeight: '700' }],
-      ] as const).map(([label, extra]) => (
-        <View key={label} style={{ marginTop: 6 }}>
-          <Text style={styles.label}>{label}</Text>
-          <Text style={[styles.totalValue, label.startsWith('SF, proportional') ? { fontVariant: [] } : null, extra as any]}>$473,611.15</Text>
-          <Text style={[styles.totalValue, label.startsWith('SF, proportional') ? { fontVariant: [] } : null, extra as any]}>{formatCurrency(totalValue)}</Text>
-        </View>
-      ))}
 
       <View style={styles.returnRow}>
         <Text style={[styles.returnArrow, { color: returnColor }]}>{isPositiveReturn ? '▲' : '▼'}</Text>
