@@ -53,6 +53,10 @@ const ROLL_DURATION_MS = 500;
 const SWIPE_DISTANCE = 50;
 const SWIPE_VELOCITY = 500;
 
+// iOS's swipe back starts at the screen's left edge. The swipe areas already begin at the page's 20 pt side padding;
+// this keeps another 16 pt clear, so a drag starting in the left 36 pt always goes back instead of switching views.
+const BACK_SWIPE_EDGE_INSET = 16;
+
 // The new view's figures slide in from the side they were swiped from, starting this faint
 const SWITCH_START_OPACITY = 0.35;
 
@@ -187,6 +191,7 @@ export default function AssetDetailScreen({ route, navigation }: AssetDetailScre
   const makeSwipe = () =>
     Gesture.Pan()
       .runOnJS(true)
+      .hitSlop({ left: -BACK_SWIPE_EDGE_INSET })
       .activeOffsetX([-20, 20])
       .failOffsetY([-12, 12])
       .onEnd(event => {
