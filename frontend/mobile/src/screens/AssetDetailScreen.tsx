@@ -1,6 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing } from 'react-native-reanimated';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  Easing,
+  FadeInLeft,
+  FadeInRight,
+} from 'react-native-reanimated';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { theme } from '../styles/theme';
@@ -39,6 +48,13 @@ const CHART_HEIGHT = 196;
 
 // How long the header's numbers keep rolling after a range change
 const ROLL_DURATION_MS = 500;
+
+// A sideways swipe switches between Value and Price once it travels this far or flicks this fast, as on Allocations
+const SWIPE_DISTANCE = 50;
+const SWIPE_VELOCITY = 500;
+
+// The new view's figures slide in from the side they were swiped from, starting this faint
+const SWITCH_START_OPACITY = 0.35;
 
 // One response, remembered with the view it was fetched for: while a newly picked tab loads, the screen keeps
 // showing the previous view's data, labelled as that view, instead of mixing the two
@@ -117,6 +133,8 @@ export default function AssetDetailScreen({ route, navigation }: AssetDetailScre
   const [isChartLoading, setIsChartLoading] = useState(false);
   const [selectedDataPoint, setSelectedDataPoint] = useState<any>(null);
   const [isDurationChanging, setIsDurationChanging] = useState(false);
+  // The figures only slide in after a switch, not when the page first opens
+  const [hasSwitchedView, setHasSwitchedView] = useState(false);
 
   // Tabs and ranges can be tapped faster than responses arrive; only the latest request may land
   const latestRequest = useRef(0);
@@ -156,11 +174,27 @@ export default function AssetDetailScreen({ route, navigation }: AssetDetailScre
   };
 
   const handleViewChange = (nextView: AssetView) => {
-    if (nextView === view) return;
+    if (nextView === view || !canShowValue) return;
     setSelectedDataPoint(null);
+    setHasSwitchedView(true);
     setView(nextView);
     loadAssetData(selectedDuration, nextView);
   };
+
+  // Swiping left moves to Price, right back to Value, like stepping through the tabs. It only claims clearly
+  // sideways drags, so the page still scrolls. The chart is left out: a sideways drag there is a scrub, so the swipe
+  // is attached separately to the part above the chart and the part below it.
+  const makeSwipe = () =>
+    Gesture.Pan()
+      .runOnJS(true)
+      .activeOffsetX([-20, 20])
+      .failOffsetY([-12, 12])
+      .onEnd(event => {
+        if (event.translationX < -SWIPE_DISTANCE || event.velocityX < -SWIPE_VELOCITY) handleViewChange('price');
+        else if (event.translationX > SWIPE_DISTANCE || event.velocityX > SWIPE_VELOCITY) handleViewChange('value');
+      });
+  const swipeAbove = makeSwipe();
+  const swipeBelow = makeSwipe();
 
   const data = loaded?.data;
   const showsValue = loaded?.view === 'value';
@@ -188,94 +222,132 @@ export default function AssetDetailScreen({ route, navigation }: AssetDetailScre
   };
 
   // In the price view, your own position is drawn onto the price: the average cost you hold at, and a dot for
-  // each buy and sell inside the range
+  // each buy and sell inside the range. Everything the chart takes is memoized on the response: the chart resets
+  // its scrub whenever its data changes, so rebuilding it on each render (every scrubbed point re-renders the
+  // header) would cancel the scrub after its first point.
   const ownsSome = data !== undefined && data.holdings.owned > 0;
-  const referenceLine: ChartReferenceLine | undefined =
-    data && !showsValue && ownsSome
-      ? { value: data.holdings.averagePrice, label: `Avg cost ${formatCurrencyCompact(data.holdings.averagePrice)}` }
-      : undefined;
-  const markers: ChartMarker[] | undefined =
-    data && !showsValue
-      ? data.tradeData.trades
-          .filter((trade: AssetTrade) => !trade.excluded)
-          .map((trade: AssetTrade) => ({
-            date: trade.date,
-            color: trade.action === 'BUY' ? theme.colors.success : theme.colors.destructive,
-          }))
-      : undefined;
+  const referenceLine = useMemo<ChartReferenceLine | undefined>(
+    () =>
+      data && !showsValue && ownsSome
+        ? { value: data.holdings.averagePrice, label: `Avg cost ${formatCurrencyCompact(data.holdings.averagePrice)}` }
+        : undefined,
+    [loaded]
+  );
+  const markers = useMemo<ChartMarker[] | undefined>(
+    () =>
+      data && !showsValue
+        ? data.tradeData.trades
+            .filter((trade: AssetTrade) => !trade.excluded)
+            .map((trade: AssetTrade) => ({
+              date: trade.date,
+              color: trade.action === 'BUY' ? theme.colors.success : theme.colors.destructive,
+            }))
+        : undefined,
+    [loaded]
+  );
 
-  const chartData = data ? toChartData(showsValue ? data.processedValueData : data.processedPriceData) : [];
+  const chartData = useMemo(
+    () => (data ? toChartData(showsValue ? data.processedValueData : data.processedPriceData) : []),
+    [loaded]
+  );
   const hasTrades = data !== undefined && data.tradeData.trades.length > 0;
 
+  // Price sits to the right of Value, so it slides in from the right and Value from the left
+  const switchDirection = loaded?.view === 'price' ? 1 : -1;
+
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={navigation.goBack}
-          accessibilityLabel="Back"
-          hitSlop={4}
-        >
-          <ChevronLeft size={22} color={theme.colors.foreground} />
-        </TouchableOpacity>
+    <GestureHandlerRootView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={navigation.goBack}
+            accessibilityLabel="Back"
+            hitSlop={4}
+          >
+            <ChevronLeft size={22} color={theme.colors.foreground} />
+          </TouchableOpacity>
 
-        <View style={styles.headerTitle}>
-          {imageSource ? (
-            <Image source={imageSource} style={styles.headerLogo} resizeMode="contain" />
-          ) : (
-            <View style={styles.headerLogoFallback}>
-              <Text style={styles.headerLogoText}>{symbol}</Text>
-            </View>
-          )}
-          <Text style={styles.headerText}>{symbol}</Text>
-        </View>
-
-        <View style={styles.headerSpacer} />
-      </View>
-
-      <ScrollView style={styles.scrollContent}>
-        {canShowValue && <AssetViewTabs selected={view} onSelect={handleViewChange} />}
-
-        {data ? (
-          <AssetPriceHeader
-            priceChange={getPriceChange()}
-            assetName={assetName}
-            periodLabel={PERIOD_LABELS[selectedDuration] ?? ''}
-            selectedDate={selectedDataPoint?.date ? formatTradeDate(selectedDataPoint.date) : undefined}
-            animateChanges={isDurationChanging}
-          />
-        ) : loadFailed ? (
-          <View style={styles.placeholder}>
-            <Text style={styles.placeholderLabel}>{assetName || 'Asset'}</Text>
-            <Text style={styles.errorText}>Couldn't load {symbol}</Text>
+          <View style={styles.headerTitle}>
+            {imageSource ? (
+              <Image source={imageSource} style={styles.headerLogo} resizeMode="contain" />
+            ) : (
+              <View style={styles.headerLogoFallback}>
+                <Text style={styles.headerLogoText}>{symbol}</Text>
+              </View>
+            )}
+            <Text style={styles.headerText}>{symbol}</Text>
           </View>
-        ) : (
-          <HeaderPlaceholder assetName={assetName} />
-        )}
 
-        <FinancialChart
-          data={chartData}
-          onDataPointSelected={setSelectedDataPoint}
-          isLoading={isChartLoading || !data}
-          isPositive={data?.priceChange.isPositive}
-          showGradient={true}
-          height={CHART_HEIGHT}
-          referenceLine={referenceLine}
-          markers={markers}
-        />
-
-        <View style={styles.durationSelectorContainer}>
-          <AssetDurationSelector
-            selectedDuration={selectedDuration}
-            onDurationChange={handleDurationChange}
-            isPositive={data?.priceChange.isPositive ?? true}
-          />
+          <View style={styles.headerSpacer} />
         </View>
 
-        {hasTrades && <AssetHoldingsSummary symbol={symbol} holdings={data.holdings} />}
-        {hasTrades && <TradesList trades={data.tradeData.trades} symbol={symbol} />}
-      </ScrollView>
-    </SafeAreaView>
+        <ScrollView style={styles.scrollContent}>
+          <GestureDetector gesture={swipeAbove}>
+            <View>
+              {canShowValue && <AssetViewTabs selected={view} onSelect={handleViewChange} />}
+
+              {data ? (
+                <Animated.View
+                  key={loaded?.view}
+                  entering={
+                    hasSwitchedView
+                      ? (switchDirection === 1 ? FadeInRight : FadeInLeft)
+                          .duration(220)
+                          .withInitialValues({
+                            opacity: SWITCH_START_OPACITY,
+                            transform: [{ translateX: 24 * switchDirection }],
+                          })
+                      : undefined
+                  }
+                >
+                  <AssetPriceHeader
+                    priceChange={getPriceChange()}
+                    assetName={assetName}
+                    periodLabel={PERIOD_LABELS[selectedDuration] ?? ''}
+                    selectedDate={selectedDataPoint?.date ? formatTradeDate(selectedDataPoint.date) : undefined}
+                    animateChanges={isDurationChanging}
+                  />
+                </Animated.View>
+              ) : loadFailed ? (
+                <View style={styles.placeholder}>
+                  <Text style={styles.placeholderLabel}>{assetName || 'Asset'}</Text>
+                  <Text style={styles.errorText}>Couldn't load {symbol}</Text>
+                </View>
+              ) : (
+                <HeaderPlaceholder assetName={assetName} />
+              )}
+            </View>
+          </GestureDetector>
+
+          <FinancialChart
+            data={chartData}
+            onDataPointSelected={setSelectedDataPoint}
+            isLoading={isChartLoading || !data}
+            isPositive={data?.priceChange.isPositive}
+            showGradient={true}
+            height={CHART_HEIGHT}
+            referenceLine={referenceLine}
+            markers={markers}
+          />
+
+          <GestureDetector gesture={swipeBelow}>
+            <View>
+              <View style={styles.durationSelectorContainer}>
+                <AssetDurationSelector
+                  selectedDuration={selectedDuration}
+                  onDurationChange={handleDurationChange}
+                  isPositive={data?.priceChange.isPositive ?? true}
+                />
+              </View>
+
+              {hasTrades && <AssetHoldingsSummary symbol={symbol} holdings={data.holdings} />}
+              {hasTrades && <TradesList trades={data.tradeData.trades} symbol={symbol} />}
+            </View>
+          </GestureDetector>
+        </ScrollView>
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 }
 
