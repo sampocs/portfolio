@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { theme } from '../styles/theme';
-import { getTextStyle, formatCurrency, formatPercentage } from '../styles/utils';
+import { formatCurrency, formatPercentage } from '../styles/utils';
 import { Ionicons } from '@expo/vector-icons';
 
 interface ExpandableGainsProps {
@@ -60,36 +60,42 @@ export default function ExpandableGains({
   );
 }
 
+// Sized like the other cells of the Holdings grid
 const styles = {
-  // Original Total Gains styles - copied exactly from AssetHoldingsSummary
   labelContainer: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    marginBottom: theme.spacing.xs,
+    marginBottom: 2,
   },
   summaryLabel: {
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
+    fontSize: 13,
+    fontFamily: theme.typography.fontFamily,
   },
   summaryValue: {
     color: theme.colors.foreground,
-    ...getTextStyle('lg', 'semibold'),
+    fontSize: 16,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums' as const],
   },
   combinedGainsContainer: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    gap: theme.spacing.sm,
+    gap: 6,
   },
   returnPercentContainer: {
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-    alignSelf: 'flex-start' as const,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 5,
   },
   returnPercent: {
-    ...getTextStyle('sm', 'bold'),
+    fontSize: 12,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums' as const],
   },
   chevron: {
-    marginLeft: 6,
+    marginLeft: 4,
   },
 };

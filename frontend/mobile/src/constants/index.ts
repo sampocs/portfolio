@@ -93,6 +93,17 @@ export const DURATIONS = {
   }
 } as const;
 
+// How a return line names each chart range ("+$120 past year")
+export const PERIOD_LABELS: Record<string, string> = {
+  '1D': 'today',
+  '1W': 'past week',
+  '1M': 'past month',
+  'YTD': 'this year',
+  '1Y': 'past year',
+  '5Y': 'past 5 years',
+  'ALL': 'all time',
+};
+
 // Color Constants (extracted from theme but as constants for reference)
 export const COLORS = {
   SKELETON: '#404040', // Loading screen skeleton color

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
 import { View, Text } from 'react-native';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, formatCurrency, formatTradeDate } from '../styles/utils';
@@ -9,7 +9,6 @@ import ExpandableGains from './ExpandableGains';
 interface AssetHoldingsSummaryProps {
   symbol: string;
   holdings: AssetHoldings;
-  isLoading?: boolean;
 }
 
 // Percent of total cash invested that a given gain/loss represents (0 when nothing was invested).
@@ -52,7 +51,48 @@ function formatLifetimeDetail(symbol: string, holdings: AssetHoldings): string {
   return `${tradesLabel} · ${formatOwned(owned)} ${symbol} left (${formatCurrency(marketValue)})`;
 }
 
-export default function AssetHoldingsSummary({ symbol, holdings, isLoading = false }: AssetHoldingsSummaryProps) {
+/**
+ * One label-and-value cell of the two-column grid. Cells come in pairs on a row (cost basis beside market value,
+ * invested beside sold) so the numbers that are read against each other sit side by side.
+ */
+function Cell({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <View style={styles.cell}>
+      {label !== undefined && <Text style={styles.label}>{label}</Text>}
+      {children}
+    </View>
+  );
+}
+
+function GainPill({ value, text }: { value: number; text: string }) {
+  const isUp = value >= 0;
+  return (
+    <View style={[styles.pill, { backgroundColor: isUp ? theme.colors.successBackground : theme.colors.destructiveBackground }]}>
+      <Text style={[styles.pillText, { color: isUp ? theme.colors.success : theme.colors.destructive }]}>{text}</Text>
+    </View>
+  );
+}
+
+function BreakdownRow({ label, amount, invested }: { label: string; amount: number; invested: number }) {
+  const percent = percentOfInvested(amount, invested);
+  return (
+    <View style={styles.breakdownRow}>
+      <Text style={styles.breakdownLabel}>{label}</Text>
+      <View style={styles.breakdownRight}>
+        <Text style={[styles.breakdownValue, { color: amount >= 0 ? theme.colors.success : theme.colors.destructive }]}>
+          {formatCurrency(amount)}
+        </Text>
+        <Text style={styles.breakdownPercent}>{signedPercent1dp(percent)}</Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * AssetHoldingsSummary - The holding in two parts: the open position (cost basis against market value) and its
+ * lifetime cash flows (invested, sold, net invested, total gains), as a two-column grid divided by hairlines.
+ */
+export default function AssetHoldingsSummary({ symbol, holdings }: AssetHoldingsSummaryProps) {
   const {
     owned,
     averagePrice,
@@ -68,73 +108,6 @@ export default function AssetHoldingsSummary({ symbol, holdings, isLoading = fal
   } = holdings;
   const [isGainsExpanded, setIsGainsExpanded] = React.useState(false);
 
-  if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.sectionTitle}>Holdings</Text>
-
-        <View style={styles.card}>
-          <View style={styles.stripRow}>
-            <Text style={styles.stripLabel}>Position</Text>
-            <Text style={styles.stripDetail}>---.--</Text>
-          </View>
-          <View style={styles.columnsContainer}>
-            <View style={styles.leftColumn}>
-              <View style={[styles.summaryItem, styles.lastItem]}>
-                <Text style={styles.summaryLabel}>Cost Basis</Text>
-                <Text style={styles.summaryValue}>---.--</Text>
-              </View>
-            </View>
-            <View style={styles.rightColumn}>
-              <View style={[styles.summaryItem, styles.lastItem]}>
-                <Text style={styles.summaryLabel}>Market Value</Text>
-                <Text style={styles.summaryValue}>---.--</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.stripRow}>
-            <Text style={styles.stripLabel}>Lifetime</Text>
-            <Text style={styles.stripDetail}>---.--</Text>
-          </View>
-          <View style={styles.columnsContainer}>
-            <View style={styles.leftColumn}>
-              <View style={styles.summaryItem}>
-                <Text style={styles.summaryLabel}>Invested</Text>
-                <Text style={styles.summaryValue}>---.--</Text>
-              </View>
-              <View style={[styles.summaryItem, styles.lastItem]}>
-                <Text style={styles.summaryLabel}>Net Invested</Text>
-                <Text style={styles.summaryValue}>---.--</Text>
-              </View>
-            </View>
-            <View style={styles.rightColumn}>
-              <View style={styles.summaryItem}>
-                <Text style={styles.summaryLabel}>Sold</Text>
-                <Text style={styles.summaryValue}>---.--</Text>
-              </View>
-              <View style={[styles.summaryItem, styles.lastItem]}>
-                <Text style={styles.summaryLabel}>Total Gains</Text>
-                <View style={styles.combinedGainsContainer}>
-                  <Text style={[styles.summaryValue, { color: theme.colors.muted }]}>
-                    +$--.--
-                  </Text>
-                  <View style={[styles.returnPercentContainer, { backgroundColor: theme.colors.card }]}>
-                    <Text style={[styles.returnPercent, { color: theme.colors.muted }]}>
-                      +--.--%
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
   const closed = isClosedPosition(marketValue);
   const unrealizedPercent = costBasis !== 0 ? (unrealized / costBasis) * 100 : 0;
   const unrealizedColor = unrealized >= 0 ? theme.colors.success : theme.colors.destructive;
@@ -144,214 +117,168 @@ export default function AssetHoldingsSummary({ symbol, holdings, isLoading = fal
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>Holdings</Text>
 
-      <View style={styles.card}>
-        {!closed && (
-          <>
-            <View style={styles.stripRow}>
-              <Text style={styles.stripLabel}>Position</Text>
-              <Text style={styles.stripDetail}>{formatOwned(owned)} {symbol}</Text>
-            </View>
-            <View style={styles.columnsContainer}>
-              <View style={styles.leftColumn}>
-                <View style={[styles.summaryItem, styles.lastItem]}>
-                  <Text style={styles.summaryLabel}>Cost Basis</Text>
-                  <Text style={styles.summaryValue}>{formatCurrency(costBasis)}</Text>
-                  <Text style={styles.summarySubLine}>avg {formatCurrency(averagePrice)}</Text>
-                </View>
-              </View>
-              <View style={styles.rightColumn}>
-                <View style={[styles.summaryItem, styles.lastItem]}>
-                  <Text style={styles.summaryLabel}>Market Value</Text>
-                  <Text style={styles.summaryValue}>{formatCurrency(marketValue)}</Text>
-                  <Text style={[styles.summarySubLine, { color: unrealizedColor }]}>
-                    {signedCurrency(unrealized)} · {signedPercent1dp(unrealizedPercent)}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-          </>
-        )}
-
-        <View style={styles.stripRow}>
-          <Text style={styles.stripLabel}>Lifetime</Text>
-          <Text style={styles.stripDetail}>{formatLifetimeDetail(symbol, holdings)}</Text>
-        </View>
-        <View style={styles.columnsContainer}>
-          <View style={styles.leftColumn}>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>Invested</Text>
-              <Text style={styles.summaryValue}>{formatCurrency(invested)}</Text>
-            </View>
-            <View style={[styles.summaryItem, styles.lastItem]}>
-              <Text style={styles.summaryLabel}>Net Invested</Text>
-              <Text style={[styles.summaryValue, netInvestedIsHouseMoney && { color: theme.colors.success }]}>
-                {formatCurrency(netInvested)}
-              </Text>
-              {netInvestedIsHouseMoney && (
-                <Text style={[styles.summarySubLine, { color: theme.colors.success }]}>house money</Text>
-              )}
-            </View>
+      {!closed && (
+        <>
+          <View style={styles.stripRow}>
+            <Text style={styles.stripLabel}>Position</Text>
+            <Text style={styles.stripDetail}>{formatOwned(owned)} {symbol}</Text>
           </View>
-
-          <View style={styles.rightColumn}>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>Sold</Text>
-              <Text style={styles.summaryValue}>{formatCurrency(sold)}</Text>
-            </View>
-            <View style={[styles.summaryItem, styles.lastItem]}>
-              <ExpandableGains
-                totalReturn={totalReturn}
-                totalReturnPercent={totalReturnPercent}
-                realizedGains={realized}
-                unrealizedGains={unrealized}
-                onExpandChange={setIsGainsExpanded}
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* Expandable breakdown section */}
-        {isGainsExpanded && (
-          <View style={styles.expandedBreakdown}>
-            <View style={styles.breakdownDivider} />
-            <View style={styles.breakdownRow}>
-              <Text style={styles.breakdownLabel}>Realized</Text>
-              <View style={styles.breakdownRight}>
-                <Text style={[
-                  styles.breakdownValue,
-                  { color: realized >= 0 ? theme.colors.success : theme.colors.destructive }
-                ]}>
-                  {formatCurrency(realized)}
-                </Text>
-                <Text style={styles.breakdownPercent}>
-                  {(percentOfInvested(realized, invested) >= 0 ? '+' : '')}{percentOfInvested(realized, invested).toFixed(1)}%
-                </Text>
+          <View style={styles.row}>
+            <Cell label="Cost Basis">
+              <Text style={styles.value}>{formatCurrency(costBasis)}</Text>
+              <Text style={styles.subLine}>avg {formatCurrency(averagePrice)}</Text>
+            </Cell>
+            <Cell label="Market Value">
+              <Text style={styles.value}>{formatCurrency(marketValue)}</Text>
+              <View style={styles.gainLine}>
+                <Text style={[styles.gainAmount, { color: unrealizedColor }]}>{signedCurrency(unrealized)}</Text>
+                <GainPill value={unrealized} text={signedPercent1dp(unrealizedPercent)} />
               </View>
-            </View>
-
-            <View style={styles.breakdownRow}>
-              <Text style={styles.breakdownLabel}>Unrealized</Text>
-              <View style={styles.breakdownRight}>
-                <Text style={[
-                  styles.breakdownValue,
-                  { color: unrealized >= 0 ? theme.colors.success : theme.colors.destructive }
-                ]}>
-                  {formatCurrency(unrealized)}
-                </Text>
-                <Text style={styles.breakdownPercent}>
-                  {(percentOfInvested(unrealized, invested) >= 0 ? '+' : '')}{percentOfInvested(unrealized, invested).toFixed(1)}%
-                </Text>
-              </View>
-            </View>
+            </Cell>
           </View>
-        )}
+        </>
+      )}
+
+      <View style={[styles.stripRow, !closed && styles.stripRowSpaced]}>
+        <Text style={styles.stripLabel}>Lifetime</Text>
+        <Text style={styles.stripDetail}>{formatLifetimeDetail(symbol, holdings)}</Text>
       </View>
+      <View style={styles.row}>
+        <Cell label="Invested">
+          <Text style={styles.value}>{formatCurrency(invested)}</Text>
+        </Cell>
+        <Cell label="Sold">
+          <Text style={styles.value}>{formatCurrency(sold)}</Text>
+        </Cell>
+      </View>
+      <View style={styles.row}>
+        <Cell label="Net Invested">
+          <Text style={[styles.value, netInvestedIsHouseMoney && { color: theme.colors.success }]}>
+            {formatCurrency(netInvested)}
+          </Text>
+          {netInvestedIsHouseMoney && (
+            <Text style={[styles.subLine, { color: theme.colors.success }]}>house money</Text>
+          )}
+        </Cell>
+        <Cell>
+          <ExpandableGains
+            totalReturn={totalReturn}
+            totalReturnPercent={totalReturnPercent}
+            realizedGains={realized}
+            unrealizedGains={unrealized}
+            onExpandChange={setIsGainsExpanded}
+          />
+        </Cell>
+      </View>
+
+      {isGainsExpanded && (
+        <View style={styles.breakdown}>
+          <BreakdownRow label="Realized" amount={realized} invested={invested} />
+          <BreakdownRow label="Unrealized" amount={unrealized} invested={invested} />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = createStyles({
   container: {
-    marginBottom: theme.spacing.lg,
+    marginTop: theme.spacing.xxl,
   },
   sectionTitle: {
     color: theme.colors.foreground,
-    ...getTextStyle('lg', 'bold'),
-    marginBottom: theme.spacing.md,
-  },
-  card: {
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.lg,
+    fontSize: 20,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    marginBottom: theme.spacing.sm,
   },
   stripRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: theme.spacing.md,
+    marginBottom: 2,
+  },
+  stripRowSpaced: {
+    marginTop: theme.spacing.xl,
   },
   stripLabel: {
     color: theme.colors.muted,
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
     ...getTextStyle('xs', 'semibold'),
   },
   stripDetail: {
     color: theme.colors.muted,
     ...getTextStyle('xs', 'medium'),
   },
-  divider: {
-    height: 1,
-    backgroundColor: theme.colors.border,
-    marginVertical: theme.spacing.md,
-  },
-  columnsContainer: {
+  row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: theme.spacing.lg,
   },
-  // Only the right column reserves width: it holds the dollar-plus-pill gains
-  // cell, and two fixed-width columns would not fit inside the card
-  leftColumn: {
-    alignItems: 'flex-start',
-    flexShrink: 1,
+  cell: {
+    flex: 1,
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: theme.colors.hairline,
   },
-  rightColumn: {
-    alignItems: 'flex-start',
-    minWidth: 180,
-  },
-  summaryItem: {
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing.md,
-  },
-  lastItem: {
-    marginBottom: 0,
-  },
-  summaryLabel: {
+  label: {
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
-    marginBottom: theme.spacing.xs,
+    fontSize: 13,
+    fontFamily: theme.typography.fontFamily,
+    marginBottom: 2,
   },
-  summaryValue: {
+  value: {
     color: theme.colors.foreground,
-    ...getTextStyle('lg', 'semibold'),
+    fontSize: 16,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
-  summarySubLine: {
+  subLine: {
     color: theme.colors.muted,
-    ...getTextStyle('xs'),
-    marginTop: theme.spacing.xs,
+    fontSize: 12,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
   },
-  combinedGainsContainer: {
+  gainLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
+    gap: 6,
+    marginTop: 2,
   },
-  returnPercentContainer: {
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-    alignSelf: 'flex-start',
+  gainAmount: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.medium,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
-  returnPercent: {
-    ...getTextStyle('sm', 'bold'),
+  pill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
   },
-  expandedBreakdown: {
-    marginTop: theme.spacing.md,
+  pillText: {
+    fontSize: 11,
+    fontWeight: theme.typography.weights.bold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
-  breakdownDivider: {
-    height: 1,
-    backgroundColor: theme.colors.border,
-    marginBottom: theme.spacing.md,
+  breakdown: {
+    paddingTop: theme.spacing.xs,
   },
   breakdownRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: theme.colors.hairline,
   },
   breakdownLabel: {
-    ...getTextStyle('sm', 'normal'),
     color: theme.colors.muted,
+    fontSize: 13,
+    fontFamily: theme.typography.fontFamily,
   },
   breakdownRight: {
     flexDirection: 'row',
@@ -359,11 +286,16 @@ const styles = createStyles({
     gap: 8,
   },
   breakdownValue: {
-    ...getTextStyle('sm', 'medium'),
+    fontSize: 14,
+    fontWeight: theme.typography.weights.medium,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
   breakdownPercent: {
-    ...getTextStyle('xs', 'normal'),
     color: theme.colors.muted,
+    fontSize: 12,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
     minWidth: 50,
     textAlign: 'right',
   },
