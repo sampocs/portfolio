@@ -1,124 +1,48 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import { theme } from '../styles/theme';
-import { createStyles, getTextStyle, parseLocalDate } from '../styles/utils';
+import { createStyles, formatCurrency } from '../styles/utils';
 import { AssetPriceChange } from '../data/assetTypes';
+import ReturnArrow from './ReturnArrow';
 import RollingText from './RollingText';
 
 interface AssetPriceHeaderProps {
   priceChange: AssetPriceChange;
-  isLoading?: boolean;
-  selectedDate?: string;
-  updatedAt?: string;
-  animateChanges?: boolean;
   assetName?: string;
+  periodLabel: string; // e.g. "past year", "today"
+  selectedDate?: string; // Already formatted; replaces the period while the chart is scrubbed
+  animateChanges?: boolean;
 }
 
-export default function AssetPriceHeader({ priceChange, isLoading = false, selectedDate, updatedAt, animateChanges = false, assetName }: AssetPriceHeaderProps) {
+/**
+ * AssetPriceHeader - The asset's name, the big figure (a holding's value or the asset's price) and its change over
+ * the selected range, laid out like Portfolio's total worth so the two pages read alike.
+ */
+export default function AssetPriceHeader({
+  priceChange,
+  assetName,
+  periodLabel,
+  selectedDate,
+  animateChanges = false,
+}: AssetPriceHeaderProps) {
   const { currentPrice, changeAmount, changePercent, isPositive } = priceChange;
-
-  const formatPrice = (price: number): string => {
-    if (price >= 1000) {
-      return price.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
-    }
-    return price.toFixed(2);
-  };
-
-  const formatPriceChange = (change: number): string => {
-    const sign = change >= 0 ? '+' : '-';
-    return `${sign}$${formatPrice(Math.abs(change))}`;
-  };
-
-  const formatPercentChange = (percent: number): string => {
-    const sign = percent >= 0 ? '+' : '';
-    return `${sign}${percent.toFixed(2)}%`;
-  };
-
-  const formatSelectedDate = (dateString: string): string => {
-    const date = parseLocalDate(dateString);
-    const month = date.toLocaleDateString('en-US', { month: 'short' });
-    const day = date.getDate();
-    const year = date.getFullYear();
-    return `${month} ${day}, ${year}`;
-  };
-
-  const formatUpdatedAt = (dateString: string): string => {
-    const date = new Date(dateString);
-    const month = date.toLocaleDateString('en-US', { month: 'short' });
-    const day = date.getDate();
-    const time = date.toLocaleTimeString('en-US', { 
-      hour: 'numeric', 
-      minute: '2-digit',
-      hour12: true 
-    }).toLowerCase();
-    return `${month} ${day}, ${time}`;
-  };
-
-  if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.priceContainer}>
-          <Text style={styles.currentPrice}>---.--</Text>
-        </View>
-        
-        <View style={styles.changeContainer}>
-          <Text style={[styles.changeAmount, { color: theme.colors.muted }]}>
-            +$--.--
-          </Text>
-          
-          <View style={[styles.changePercentContainer, { backgroundColor: theme.colors.card }]}>
-            <Text style={[styles.changePercent, { color: theme.colors.muted }]}>
-              +--.--% 
-            </Text>
-          </View>
-        </View>
-      </View>
-    );
-  }
+  const changeColor = isPositive ? theme.colors.success : theme.colors.destructive;
+  const changeBackground = isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground;
+  const amount = formatCurrency(Math.abs(changeAmount));
+  const percent = `${changePercent >= 0 ? '+' : '-'}${Math.abs(changePercent).toFixed(2)}%`;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.assetLabel}>{assetName || 'Asset'}</Text>
-      
-      <View style={styles.priceContainer}>
-        <Text style={styles.currentPrice}>
-          ${formatPrice(currentPrice)}
-        </Text>
-      </View>
-      
-      <View style={styles.changeContainer}>
-        <RollingText
-          text={formatPriceChange(changeAmount)}
-          style={[
-            styles.changeAmount,
-            { color: isPositive ? theme.colors.success : theme.colors.destructive }
-          ]}
-          animate={animateChanges}
-        />
-        
-        <View style={[
-          styles.changePercentContainer,
-          { backgroundColor: isPositive ? theme.colors.successBackground : theme.colors.destructiveBackground }
-        ]}>
-          <RollingText
-            text={formatPercentChange(changePercent)}
-            style={[
-              styles.changePercent,
-              { color: isPositive ? theme.colors.success : theme.colors.destructive }
-            ]}
-            animate={animateChanges}
-          />
+      <Text style={styles.label}>{assetName || 'Asset'}</Text>
+      <Text style={styles.value}>{formatCurrency(currentPrice)}</Text>
+
+      <View style={styles.changeRow}>
+        <ReturnArrow isUp={isPositive} color={changeColor} size={11} style={styles.changeArrow} />
+        <RollingText text={amount} style={[styles.changeAmount, { color: changeColor }]} animate={animateChanges} />
+        <View style={[styles.percentPill, { backgroundColor: changeBackground }]}>
+          <RollingText text={percent} style={[styles.percentText, { color: changeColor }]} animate={animateChanges} />
         </View>
-      </View>
-      
-      <View style={styles.dateContainer}>
-        <Text style={styles.dateText}>
-          {selectedDate ? formatSelectedDate(selectedDate) : 
-           updatedAt ? formatUpdatedAt(updatedAt) : ' '}
-        </Text>
+        <Text style={styles.period}>{selectedDate ? `on ${selectedDate}` : periodLabel}</Text>
       </View>
     </View>
   );
@@ -126,55 +50,56 @@ export default function AssetPriceHeader({ priceChange, isLoading = false, selec
 
 const styles = createStyles({
   container: {
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
   },
-  assetLabel: {
+  label: {
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
-    marginBottom: theme.spacing.xs,
-  },
-  priceContainer: {
-    alignItems: 'flex-start',
-    marginBottom: 4, // Reduced from theme.spacing.xs (8px) to 4px
-  },
-  currentPrice: {
-    color: theme.colors.foreground,
-    fontSize: 36,
-    fontWeight: theme.typography.weights.bold,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-    lineHeight: 40,
-    letterSpacing: -0.7,
-    fontVariant: ['tabular-nums'],
+    letterSpacing: 0.2,
   },
-  changeContainer: {
+  value: {
+    color: theme.colors.foreground,
+    fontSize: 40,
+    lineHeight: 46,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -1.2,
+    marginTop: 2,
+  },
+  changeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: -6, // Increased negative margin to bring it even closer
+    marginTop: theme.spacing.xs,
+  },
+  changeArrow: {
+    marginRight: 6,
   },
   changeAmount: {
-    fontVariant: ['tabular-nums'],
-    fontSize: 15, // Reduced from 17px to 15px
-    fontWeight: theme.typography.weights.normal,
+    fontSize: 15,
+    fontWeight: theme.typography.weights.semibold,
     fontFamily: theme.typography.fontFamily,
-    marginRight: theme.spacing.sm,
-  },
-  changePercentContainer: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.borderRadius.sm,
-  },
-  changePercent: {
     fontVariant: ['tabular-nums'],
-    fontSize: 13, // Reduced from 15px to 13px
+    marginRight: 7,
+  },
+  percentPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  percentText: {
+    fontSize: 14,
     fontWeight: theme.typography.weights.bold,
     fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
-  dateContainer: {
-    marginTop: theme.spacing.xs,
-    minHeight: 16,
-  },
-  dateText: {
+  period: {
+    marginLeft: 7,
     color: theme.colors.muted,
-    ...getTextStyle('sm'),
+    fontSize: 15,
+    fontWeight: theme.typography.weights.normal,
+    fontFamily: theme.typography.fontFamily,
   },
 });

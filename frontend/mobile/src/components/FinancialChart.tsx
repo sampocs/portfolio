@@ -11,7 +11,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { CartesianChart, Line, Area, useChartPressState, type ChartBounds, type PointsArray } from 'victory-native';
-import { Circle, Group, LinearGradient, Line as SkiaLine, rect, vec } from '@shopify/react-native-skia';
+import { Circle, DashPathEffect, Group, LinearGradient, Line as SkiaLine, rect, vec } from '@shopify/react-native-skia';
 import * as Haptics from 'expo-haptics';
 import { theme } from '../styles/theme';
 import { createStyles, getTextStyle, formatCurrency } from '../styles/utils';
@@ -35,6 +35,18 @@ export interface FinancialChartProps {
   formatLabel?: (value: number) => string; // Custom label formatting
   showGradient?: boolean;
   height?: number;
+  referenceLine?: ChartReferenceLine; // A dashed level across the chart, such as the holding's average cost
+  markers?: ChartMarker[]; // Dots on the line at given dates, such as the holding's trades
+}
+
+export interface ChartReferenceLine {
+  value: number;
+  label: string;
+}
+
+export interface ChartMarker {
+  date: string; // YYYY-MM-DD
+  color: string;
 }
 
 const DEFAULT_CHART_HEIGHT = 170;
@@ -66,6 +78,9 @@ const GRADIENT_ALPHAS = ['8C', '40', '0A']; // 55%, 25%, 4%
 const GRADIENT_POSITIONS = [0, 0.55, 1];
 const SCRUB_DIMMED_OPACITY = 0.3;
 
+// Height the reference line's label needs below the line; near the bottom it sits above the line instead
+const REFERENCE_LABEL_ROOM = 20;
+
 const INIT_PRESS_STATE = { x: 0, y: { y: 0 } };
 type PressState = ReturnType<typeof useChartPressState<typeof INIT_PRESS_STATE>>['state'];
 
@@ -78,6 +93,8 @@ function FinancialChart({
   formatLabel = formatCurrency,
   showGradient = true,
   height: CHART_HEIGHT = DEFAULT_CHART_HEIGHT,
+  referenceLine,
+  markers,
 }: FinancialChartProps) {
   const chartWidth = Dimensions.get('window').width;
 
@@ -106,6 +123,38 @@ function FinancialChart({
   const buffer = (maxValue - minValue) * 0.1;
   const bufferedMinValue = minValue - buffer;
   const bufferedMaxValue = maxValue + buffer;
+
+  // A reference level outside the plotted range is left off rather than squeezing the line to fit it
+  const referenceY =
+    referenceLine && referenceLine.value >= bufferedMinValue && referenceLine.value <= bufferedMaxValue
+      ? CHART_HEIGHT * (1 - (referenceLine.value - bufferedMinValue) / (bufferedMaxValue - bufferedMinValue))
+      : null;
+
+  const referenceLabelTop =
+    referenceY !== null && referenceY > CHART_HEIGHT - REFERENCE_LABEL_ROOM
+      ? referenceY - REFERENCE_LABEL_ROOM
+      : (referenceY ?? 0) + 4;
+
+  // Each marker sits on the line at the last record on or before its date; markers outside the range are left off.
+  // A short range is stretched over the plotted points, so its records land at evenly spaced positions; a long one
+  // is thinned, so the marker takes the last plotted point on or before its date.
+  const markerPoints = useMemo(() => {
+    if (!markers || markers.length === 0 || data.length < 2 || plottedData.length < 2) return [];
+    const isUpsampled = data.length < PLOTTED_POINTS;
+    const dates: string[] = isUpsampled
+      ? data.map(point => point.date)
+      : plottedData.map(point => point.originalData?.date ?? '');
+    const firstDate = dates[0];
+    const lastDate = dates[dates.length - 1];
+
+    return markers.flatMap(marker => {
+      if (marker.date < firstDate || marker.date > lastDate) return [];
+      let index = 0;
+      while (index + 1 < dates.length && dates[index + 1] <= marker.date) index += 1;
+      const plottedIndex = isUpsampled ? Math.round((index * (PLOTTED_POINTS - 1)) / (data.length - 1)) : index;
+      return [{ index: plottedIndex, color: marker.color }];
+    });
+  }, [markers, data, plottedData]);
 
   const lineIsPositive = useMemo(() => {
     if (isPositive !== undefined) return isPositive;
@@ -203,6 +252,7 @@ function FinancialChart({
               {({ points, chartBounds }) => (
                 <>
                   <ReferenceLines bounds={chartBounds} />
+                  {referenceY !== null && <DashedLevel y={referenceY} bounds={chartBounds} />}
                   <Group clip={revealClip}>
                     {showGradient && (
                       <Area points={points.y} y0={chartBounds.bottom} curveType={CURVE} animate={morph}>
@@ -219,10 +269,18 @@ function FinancialChart({
                     ) : (
                       <PlotLine points={points.y} color={lineColor} animate={morph} />
                     )}
+                    {markerPoints.map(({ index, color }) => (
+                      <MarkerDot key={`${index}-${color}`} point={points.y[index]} color={color} />
+                    ))}
                   </Group>
                 </>
               )}
             </CartesianChart>
+          )}
+          {canPlot && referenceLine && referenceY !== null && (
+            <Animated.View style={[styles.referenceLabel, { top: referenceLabelTop }, labelsAnimatedStyle]}>
+              <Text style={styles.referenceLabelText}>{referenceLine.label}</Text>
+            </Animated.View>
           )}
         </Animated.View>
 
@@ -268,6 +326,30 @@ function ReferenceLines({ bounds }: { bounds: ChartBounds }) {
       <SkiaLine p1={vec(bounds.left, top)} p2={vec(bounds.right, top)} />
       <SkiaLine p1={vec(bounds.left, bottom)} p2={vec(bounds.right, bottom)} />
     </Group>
+  );
+}
+
+function DashedLevel({ y, bounds }: { y: number; bounds: ChartBounds }) {
+  return (
+    <SkiaLine
+      p1={vec(bounds.left, y)}
+      p2={vec(bounds.right, y)}
+      color={theme.colors.allocationTargetBar}
+      strokeWidth={1}
+      opacity={0.8}
+    >
+      <DashPathEffect intervals={[4, 4]} />
+    </SkiaLine>
+  );
+}
+
+function MarkerDot({ point, color }: { point: PointsArray[number] | undefined; color: string }) {
+  if (!point || point.y === null || point.y === undefined) return null;
+  return (
+    <>
+      <Circle cx={point.x} cy={point.y} r={5.5} color={theme.colors.background} />
+      <Circle cx={point.x} cy={point.y} r={4.5} color={color} style="stroke" strokeWidth={2.5} />
+    </>
   );
 }
 
@@ -336,6 +418,21 @@ const styles = createStyles({
     fontWeight: theme.typography.weights.normal,
     fontVariant: ['tabular-nums'],
     zIndex: 1,
+  },
+  referenceLabel: {
+    position: 'absolute',
+    right: SCREEN_PADDING,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    backgroundColor: theme.colors.raised,
+  },
+  referenceLabelText: {
+    color: theme.colors.allocationTargetBar,
+    fontSize: 11,
+    fontWeight: theme.typography.weights.semibold,
+    fontFamily: theme.typography.fontFamily,
+    fontVariant: ['tabular-nums'],
   },
   emptyState: {
     position: 'absolute',

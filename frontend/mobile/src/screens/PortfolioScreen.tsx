@@ -17,16 +17,7 @@ import { markChartReady } from '../utils/launchGate';
 import { Asset, PerformanceData } from '../data/types';
 import { mockPerformanceData } from '../data/mockData';
 import { apiService } from '../services/api';
-
-// How the return line names each chart range
-const PERIOD_LABELS: Record<string, string> = {
-  '1W': 'past week',
-  '1M': 'past month',
-  'YTD': 'this year',
-  '1Y': 'past year',
-  '5Y': 'past 5 years',
-  'ALL': 'all time',
-};
+import { PERIOD_LABELS } from '../constants';
 
 /**
  * Format date from YYYY-MM-DD to readable format
