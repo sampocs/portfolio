@@ -171,9 +171,10 @@ export class AssetService {
     let realizedGains = 0;       // Gains/losses from completed sells
     let lastSellDate: string | null = null; // Date of the latest SELL trade, or null if none
 
-    // FIFO method - maintain a queue of buy lots. Cost basis comes from the
-    // trade's real cash cost (not quantity * price), so a lot's per-unit
-    // price is cost / quantity - this lets a partial sell consume basis
+    // FIFO method - maintain a queue of buy lots per custodian and account, as the
+    // backend lot matcher does, so a brokerage sell never uses up a Roth lot. Cost
+    // basis comes from the trade's real cash cost (not quantity * price), so a lot's
+    // per-unit price is cost / quantity - this lets a partial sell consume basis
     // proportionally to the quantity sold.
     interface BuyLot {
       quantity: number;
@@ -181,7 +182,7 @@ export class AssetService {
       costBasis: number;
     }
 
-    let buyLots: BuyLot[] = [];
+    const buyLotsByAccount = new Map<string, BuyLot[]>();
 
     // FIFO only works chronologically; never trust the API's row order. Same-day
     // buys go before sells (so a rebuy can't fund the sale that paid for it) and
@@ -195,6 +196,10 @@ export class AssetService {
     sortedTrades.forEach(trade => {
       const quantity = trade.quantity;
       const cost = trade.cost;
+
+      const accountKey = `${trade.custodian}:${trade.account}`;
+      const buyLots = buyLotsByAccount.get(accountKey) ?? [];
+      buyLotsByAccount.set(accountKey, buyLots);
 
       if (trade.action === 'BUY') {
         totalBuys += cost;
@@ -234,7 +239,7 @@ export class AssetService {
     let totalQuantity = 0;
     let totalCostBasisRemaining = 0;
 
-    buyLots.forEach(lot => {
+    [...buyLotsByAccount.values()].flat().forEach(lot => {
       totalQuantity += lot.quantity;
       totalCostBasisRemaining += lot.costBasis;
     });

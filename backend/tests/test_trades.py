@@ -1,6 +1,7 @@
 import datetime
 
-from backend.database import crud, models
+from backend.config import config
+from backend.database import connection, crud, models
 from tests import factories
 
 
@@ -35,3 +36,23 @@ def test_get_trades_orders_same_day_buys_before_sells(db_session):
     trades = crud.get_trades(db_session, asset="AAPL")
 
     assert [trade.id for trade in trades] == ["z-buy", "a-sell"]
+
+
+def test_asset_trades_route_returns_the_fields_lots_are_matched_on(client):
+    # The asset page matches lots per custodian and account, as `lots.match_lots` does,
+    # so dropping either field would silently pool every account together
+    db = client.app.dependency_overrides[connection.get_db]()
+    db.add(
+        factories.make_trade(
+            asset="VT", custodian="robinhood", account=models.TradeAccount.ROTH.value
+        )
+    )
+    db.commit()
+
+    response = client.get(
+        "/trades/VT", headers={"Authorization": f"Bearer {config.fastapi_secret}"}
+    )
+
+    assert response.status_code == 200
+    [trade] = response.json()
+    assert (trade["custodian"], trade["account"]) == ("robinhood", "roth")
