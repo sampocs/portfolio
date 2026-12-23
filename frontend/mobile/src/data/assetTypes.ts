@@ -12,7 +12,9 @@ export interface AssetPriceData {
 }
 
 export interface AssetTrade {
-  platform: string;
+  platform: string;   // Where the trade was executed
+  custodian: string;  // Where the shares are held now
+  account: 'brokerage' | 'roth';
   date: string;
   id: string;
   price: number;

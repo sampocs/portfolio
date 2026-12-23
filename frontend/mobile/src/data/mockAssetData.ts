@@ -80,6 +80,8 @@ const generateTrades = (symbol: string, quantity: number): AssetTrade[] => {
 
     trades.push({
       platform,
+      custodian: platform,
+      account: 'brokerage',
       date: date.toISOString().split('T')[0],
       id: `${symbol}-${i}`,
       price: tradePrice,
