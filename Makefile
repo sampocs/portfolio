@@ -7,6 +7,13 @@ install:
 	conda create --name $(VENV_NAME) python=3.11 -y
 	@$(PYTHON) -m pip install -r backend/requirements.txt
 	
+# Everything a fresh checkout needs. ~/.agents/bin/new-worktree runs it in each new worktree.
+# Every checkout shares the conda environment, so it's only made when missing: `make install` would rebuild it.
+.PHONY: setup
+setup:
+	@[ -x $(PYTHON) ] || $(MAKE) install
+	@(cd frontend/mobile && npm ci --legacy-peer-deps --silent)
+
 npm-install:
 	@(cd frontend/mobile && npm install --legacy-peer-deps)
 
